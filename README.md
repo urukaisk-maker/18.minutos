@@ -20,8 +20,8 @@ Sin backend, sin cuentas, sin cookies y sin telemetría: la cámara, el micrófo
 la pestaña. Las tres demos son procesado de señal real, no maquetas.
 
 Sobre esta página corre una **sesión de 18 minutos**: el cronómetro de la barra superior arranca con tu primer gesto,
-marca los hitos de 4′, 12′ y 18′, y termina con un resumen de lo medido. Cada demo guarda sus últimas diez lecturas
-en `localStorage`, con un botón para borrarlas; nada viaja a un servidor.
+marca los hitos de 4′, 12′ y 18′, y termina con un resumen de lo medido en *esa* sesión. Cada demo guarda sus últimas
+diez lecturas en `localStorage`, con un botón para borrarlas; nada viaja a un servidor.
 
 | Sección | Qué hace en esta página | Qué falta para el mundo físico |
 | --- | --- | --- |
@@ -59,7 +59,9 @@ capturas de la interfaz.
 npm install
 npm run dev     # http://localhost:5173
 npm run build   # dist/  (index.html + privacidad.html)
-npm test        # DSP de la señal: nodo de test de Node 22
+npm test        # 25 comprobaciones: DSP (node:test) + cronómetro y capítulo (Vitest + jsdom)
+npm run test:dsp  # solo la cadena de señal
+npm run test:ui   # solo el comportamiento del cronómetro y el montaje
 ```
 
 La cámara y el micrófono requieren `https://` o `localhost`. En una vista previa embebida puede hacer falta abrir
@@ -82,6 +84,21 @@ la página en una pestaña nueva para conceder permisos.
 Nota: este repo **no** lleva archivo `CNAME` (eso es de GitHub Pages); en Vercel el dominio se configura en el
 proyecto.
 
+## La sesión de 18 minutos
+
+`src/session/store.ts` guarda el estado en `18m.session.v1` y `SessionTimer.tsx` lo pinta en la barra superior.
+
+- **Tiempo activo, no tiempo de reloj.** Un latido por segundo suma milésimas solo si la pestaña está visible y hay
+  gestos recientes. Sin gestos durante 5 minutos el reloj se detiene y la etiqueta pasa a «en pausa»; cualquier
+  scroll, clic o tecla lo reanuda. Una pestaña abierta toda la noche no regala minutos.
+- **Caducidad a las 12 h.** Al cargar, o durante el propio latido, una sesión con más de 12 horas sin actividad se
+  reinicia. El lunes no heredas los 12 minutos del viernes.
+- **Reiniciar con confirmación.** El botón del resumen pide un segundo clic («Sí, empezar de cero») y no toca los
+  historiales de pulso ni de voz.
+- **Accesibilidad.** El anillo es decorativo (`aria-hidden`); el tiempo vive en una región `role="timer"` con
+  `aria-live="polite"` que anuncia los minutos restantes y los hitos, y las animaciones se apagan con
+  `prefers-reduced-motion`.
+
 ## Instalable y sin conexión
 
 `public/manifest.webmanifest` declara la app (nombre, iconos de 192/512 y una variante *maskable*, atajos a
@@ -90,7 +107,12 @@ van a red con la caché como respaldo y los recursos con hash se sirven desde ca
 service worker se purgan las cachés anteriores.
 
 El registro solo ocurre en producción (`import.meta.env.PROD`), así que `npm run dev` recarga módulos sin
-interferencias. En Vercel, `sw.js` se sirve con `Cache-Control: must-revalidate` y `Service-Worker-Allowed: /`.
+interferencias. `privacidad.html` está en la lista de precache: el enlace del pie funciona sin conexión.
+
+En Vercel, `sw.js` se sirve con `Cache-Control: public, max-age=0, s-maxage=0, must-revalidate` para que el edge no
+sirva una versión vieja del worker. La cabecera `Service-Worker-Allowed: /` **no es necesaria** aquí (el worker ya
+vive en la raíz); se deja documentada porque sí hace falta si algún día se sirve desde `/assets/sw.js`. Los iconos
+maskable llevan el símbolo al 66 % del lienzo, dentro de la zona segura del 80 % que recorta Android.
 
 ## Privacidad
 
@@ -132,14 +154,18 @@ src/
   ui/Modal.tsx         diálogo accesible con cierre al hacer scroll
   ui/Privacy.tsx       barra de aviso y diálogo de privacidad
   pulso/ppg.ts         resampleo, biquads RBJ, FFT radix-2, SQI, estrés, RSA, perfusión
-  session/store.ts     estado de la sesión de 18 minutos y persistencia local
-  session/SessionTimer.tsx  cronómetro circular, hitos y resumen
+  session/store.ts     tiempo activo, caducidad a 12 h y persistencia de la sesión
+  session/SessionTimer.tsx  cronómetro circular, hitos, resumen y reinicio confirmado
   voz/voice.ts         YIN, centroide espectral, perfil exportable
   jardin/sim.ts        modelo de estados, asesor por reglas, diario
 public/img/            imágenes del capítulo
 public/og.png          imagen social 1200×630
 docs/prompts.md        prompts de las imágenes y montaje del OG
 tests/ppg.test.ts      comprobaciones de la cadena de señal con señales sintéticas
+tests/ui/              Vitest + testing-library: cronómetro, caducidad, borrado y montaje
+public/sw.js           service worker (precache del armazón, offline)
+public/manifest.webmanifest  manifest instalable
+vitest.config.ts       entorno jsdom para tests/ui
 ```
 
 ## Desplegar
@@ -166,10 +192,16 @@ Sitio estático de Vite. En Vercel: framework **Vite**, build `npm run build`, s
 4. Capturas reales de la interfaz: este README usa las imágenes del capítulo. Para screenshots hay que capturarlas
    en un navegador (o añadir un script de Playwright en CI).
 5. Sustituir la tarjeta promocional del autor si se prefiere otro mensaje.
+6. Actualizar a Vitest 4 (y Vite 6) para cerrar los avisos de dependencias de desarrollo (`tinypool`, `esbuild`);
+   producción ya está en 0 vulnerabilidades.
 
 ## Límites honestos
 
 - La HRV medida con la cámara es orientativa; no sustituye a un ECG.
+- La respiración es una **estimación por RSA** (arritmia sinusal respiratoria), no una espirometría: con ventanas de
+  menos de 40 s se marca «inestable» a propósito y la UI pide más señal.
+- La perfusión es un **ratio AC/DC relativo** de la señal cruda, útil para comparar dentro de una misma sesión. No es
+  el índice de perfusión clínico de la pulsioximetría.
 - El simulador del jardín usa física plausible, no agronomía certificada (1 día ≈ 43 s), y limita las trazas de pH
   automáticas a una cada 4 horas simuladas para que el registro sea legible.
 - La «IA» del jardín son reglas priorizadas sobre bandas agronómicas; el siguiente paso es un modelo pequeño sobre

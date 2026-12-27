@@ -1185,6 +1185,11 @@ button, input { font: inherit; color: inherit; }
   border-color: rgba(194, 240, 74, 0.34);
   background: rgba(194, 240, 74, 0.06);
 }
+.session-timer.is-idle {
+  color: var(--muted);
+  border-style: dashed;
+}
+.session-timer.is-idle .session-time { color: var(--ink-2); }
 .session-timer.is-done {
   box-shadow: 0 0 0 1px rgba(194, 240, 74, 0.2), 0 0 24px -8px rgba(194, 240, 74, 0.55);
 }
@@ -1266,6 +1271,25 @@ button, input { font: inherit; color: inherit; }
 .saved-block b { font-size: 0.7rem; font-weight: 500; color: var(--accent); }
 .saved-block .tiny-btn { margin-left: auto; }
 
+.unstable {
+  font-style: normal;
+  font-size: 0.56rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #ffb46b;
+}
+.metric-hint { margin-top: 6px; line-height: 1.5; }
+
+.lab-skeleton {
+  min-height: 320px;
+  display: grid;
+  place-items: center;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+  color: var(--muted);
+  letter-spacing: 0.08em;
+}
+
 /* ============ responsive ============ */
 @media (max-width: 1080px) {
   .hero { grid-template-columns: 1fr; }
@@ -1311,6 +1335,9 @@ button, input { font: inherit; color: inherit; }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .session-timer,
+  .session-ring circle,
+  .session-bar i { transition: none !important; }
   html { scroll-behavior: auto; }
   *, *::before, *::after {
     animation-duration: 0.001ms !important;

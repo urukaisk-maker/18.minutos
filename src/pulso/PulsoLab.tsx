@@ -4,14 +4,17 @@ import {
   analyzePPG,
   bandpass,
   detrend,
+  estimateRespiration,
   resampleWindow,
   stddev,
   stressFrom,
   stressLabel,
   synthSample,
   type RawSample,
+  type RespirationEstimate,
 } from './ppg'
 import { loadJSON, saveJSON, startSession, trackEvent } from '../session/store'
+import { STORAGE_KEYS } from '../site'
 
 type Mode = 'idle' | 'camera' | 'sim'
 type Status = 'idle' | 'starting' | 'live' | 'error'
@@ -20,7 +23,6 @@ type Reading = {
   bpm: number
   sqi: number
   rmssd: number | null
-  respiration: number | null
   perfusion: number
   stress: number
   ready: boolean
@@ -35,7 +37,9 @@ type SavedReading = {
 }
 
 const ACCENT = '#ff6482'
-const PULSO_KEY = '18m.pulso.v1'
+const PULSO_KEY = STORAGE_KEYS.pulso
+/** La respiración necesita 60 s de señal; recalcularla cada 2 s basta. */
+const RESP_EVERY_MS = 2000
 
 function camErrorMessage(e: unknown): string {
   const err = e as DOMException | undefined
@@ -65,6 +69,7 @@ export default function PulsoLab() {
   const [torch, setTorch] = useState<{ supported: boolean; on: boolean }>({ supported: false, on: false })
   const [elapsed, setElapsed] = useState(0)
   const [saved, setSaved] = useState<SavedReading[]>(() => loadJSON<SavedReading[]>(PULSO_KEY, []))
+  const [resp, setResp] = useState<RespirationEstimate | null>(null)
 
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const waveRef = useRef<HTMLCanvasElement | null>(null)
@@ -79,6 +84,8 @@ export default function PulsoLab() {
   const startedAt = useRef(0)
   const bpmRef = useRef<number | null>(null)
   const readingRef = useRef<Reading | null>(null)
+  const respRef = useRef<RespirationEstimate | null>(null)
+  const respAt = useRef(0)
 
   useEffect(() => {
     moodRef.current = mood
@@ -89,7 +96,7 @@ export default function PulsoLab() {
       at: Date.now(),
       bpm: r.bpm,
       rmssd: r.rmssd,
-      respiration: r.respiration,
+      respiration: respRef.current?.rpm ?? null,
       stress: r.stress,
     }
     setSaved((prev) => {
@@ -121,6 +128,8 @@ export default function PulsoLab() {
     setTorch({ supported: false, on: false })
     setElapsed(0)
     setError(null)
+    setResp(null)
+    respRef.current = null
   }, [persist])
 
   useEffect(() => () => stop(), [stop])
@@ -246,7 +255,7 @@ export default function PulsoLab() {
       if (v === null || Number.isNaN(v)) return
       const raw = rawRef.current
       raw.push({ t, v })
-      while (raw.length > 2 && raw[0].t < t - 25) raw.shift()
+      while (raw.length > 2 && raw[0].t < t - 65) raw.shift()
 
       const canvas = waveRef.current
       if (!canvas) return
@@ -381,7 +390,6 @@ export default function PulsoLab() {
         bpm: Math.round(emaBpm.current),
         sqi: a.sqi,
         rmssd: a.rmssd,
-        respiration: a.respiration,
         perfusion: a.perfusion,
         stress: Math.round(emaStress.current),
         ready: true,
@@ -389,6 +397,12 @@ export default function PulsoLab() {
       readingRef.current = next
       bpmRef.current = next.bpm
       setReading(next)
+      if (Date.now() - respAt.current > RESP_EVERY_MS) {
+        respAt.current = Date.now()
+        const estimate = estimateRespiration(rawRef.current)
+        respRef.current = estimate
+        setResp(estimate)
+      }
       if (Date.now() - lastSave.current > 60000) {
         lastSave.current = Date.now()
         persist(next)
@@ -511,10 +525,26 @@ export default function PulsoLab() {
               <p className="dim small">{reading?.ready ? info.hint : 'Necesitamos unos segundos de señal limpia para estimar el tono autonómico.'}</p>
               <ul className="metrics mono">
                 <li><span className="dim">HRV RMSSD</span><b>{reading?.rmssd ? `${Math.round(reading.rmssd)} ms` : '—'}</b></li>
-                <li><span className="dim">respiración</span><b>{reading?.respiration ? `${Math.round(reading.respiration)} rpm` : '—'}</b></li>
-                <li><span className="dim">perfusión AC/DC</span><b>{reading?.ready ? `${reading.perfusion.toFixed(2)} %` : '—'}</b></li>
+                <li>
+                  <span className="dim">respiración (RSA)</span>
+                  <b>
+                    {resp ? `${Math.round(resp.rpm)} rpm` : '—'}
+                    {resp && !resp.stable && <em className="unstable"> inestable</em>}
+                  </b>
+                </li>
+                <li>
+                  <span className="dim" title="AC/DC de la señal cruda: relativa, no es el índice de perfusión clínico.">
+                    perfusión relativa
+                  </span>
+                  <b>{reading?.ready ? `${reading.perfusion.toFixed(2)} %` : '—'}</b>
+                </li>
                 <li><span className="dim">modelo</span><b>reglas + FFT</b></li>
               </ul>
+              {resp && !resp.stable && (
+                <p className="metric-hint mono dim tiny">
+                  respiración: {Math.round(resp.seconds)} s de ventana · se estabiliza a partir de 40 s
+                </p>
+              )}
             </div>
           </div>
 

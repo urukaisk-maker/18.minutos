@@ -14,7 +14,6 @@ export type Analysis = {
   sqi: number
   coherence: number
   rmssd: number | null
-  respiration: number | null
   perfusion: number
   wave: Float64Array
   seconds: number
@@ -258,8 +257,6 @@ export function analyzePPG(raw: RawSample[], windowS = WINDOW_S): Analysis | nul
     rmssd = Math.sqrt(acc / (rr.length - 1))
   }
 
-  const respiration = respiratoryRate(peaks, FS)
-
   const seconds = x0.length / FS
   const ready = seconds >= 7 && sqi > 0.22 && bpm > 38 && bpm < 190
 
@@ -274,7 +271,6 @@ export function analyzePPG(raw: RawSample[], windowS = WINDOW_S): Analysis | nul
     sqi,
     coherence,
     rmssd,
-    respiration,
     perfusion,
     wave,
     seconds,
@@ -301,6 +297,38 @@ export function stressLabel(score: number): { label: string; hint: string } {
  * Frecuencia respiratoria a partir de la arritmia sinusal respiratoria.
  * Remuestrea el tacograma de intervalos RR a 4 Hz y busca el pico entre 0,12 y 0,5 Hz.
  */
+export type RespirationEstimate = {
+  /** Respiraciones por minuto. */
+  rpm: number
+  /** Verdadero cuando hay ventana suficiente (40 s) para fiarse del número. */
+  stable: boolean
+  seconds: number
+}
+
+/**
+ * Respiración por arritmia sinusal respiratoria (RSA).
+ *
+ * La ventana es de 60 s a propósito: con 20 s, la banda 0,12–0,5 Hz tiene una
+ * resolución de 0,05 Hz y el número baila. Con 40 s o más se marca `stable`.
+ * Devuelve `null` si aún no hay señal suficiente.
+ */
+export function estimateRespiration(raw: RawSample[], windowS = 60): RespirationEstimate | null {
+  const x0 = resampleWindow(raw, windowS)
+  if (!x0) return null
+  const x = detrend(x0)
+  const sd = stddev(x)
+  if (!(sd > 1e-9)) return null
+  for (let i = 0; i < x.length; i++) x[i] /= sd
+
+  const filtered = bandpass(x, FS, 0.6, 3.5)
+  const peaks = detectPeaks(filtered, FS)
+  const rpm = respiratoryRate(peaks, FS)
+  if (rpm === null) return null
+
+  const seconds = x0.length / FS
+  return { rpm, stable: seconds >= 40 && peaks.length >= 12, seconds }
+}
+
 export function respiratoryRate(peaks: number[], fs: number): number | null {
   if (peaks.length < 9) return null
   const times: number[] = []

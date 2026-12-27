@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { startSession, trackEvent } from '../session/store'
+import { STORAGE_KEYS } from '../site'
 import Plant from './Plant'
 import {
   BANDS,
@@ -16,7 +17,7 @@ import {
   type GardenState,
 } from './sim'
 
-const STORAGE_KEY = '18m.jardin.v1'
+const STORAGE_KEY = STORAGE_KEYS.garden
 
 function load(): GardenState | null {
   try {

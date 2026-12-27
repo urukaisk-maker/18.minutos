@@ -1,11 +1,24 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import PulsoLab from './pulso/PulsoLab'
-import VozLab from './voz/VozLab'
-import JardinLab from './jardin/JardinLab'
+import { Suspense, lazy, useEffect, useRef, useState, type ReactNode } from 'react'
 import SessionTimer from './session/SessionTimer'
 import Modal from './ui/Modal'
 import { PrivacyBar, PrivacyDialog } from './ui/Privacy'
 import { COVERS, PRIVACY_VERSION, SITE, STORAGE_KEYS } from './site'
+
+/*
+ * Las tres demos se cargan en trozos aparte: el capítulo se lee y se navega sin
+ * descargar la FFT ni el simulador hasta que hacen falta.
+ */
+const PulsoLab = lazy(() => import('./pulso/PulsoLab'))
+const VozLab = lazy(() => import('./voz/VozLab'))
+const JardinLab = lazy(() => import('./jardin/JardinLab'))
+
+function LabFallback() {
+  return (
+    <div className="lab-skeleton mono tiny" role="status">
+      cargando demo…
+    </div>
+  )
+}
 
 const NAV = [
   { id: 'pulso', label: '3.1 Pulso' },
@@ -279,7 +292,9 @@ export default function App() {
             'Límite honesto: la HRV por cámara es orientativa y sensible al movimiento. La respiración es una estimación por RSA, no una espirometría. No sustituye a un ECG ni a una consulta.',
           ]}
         >
-          <PulsoLab />
+          <Suspense fallback={<LabFallback />}>
+            <PulsoLab />
+          </Suspense>
         </Project>
 
         <Project
@@ -305,7 +320,9 @@ export default function App() {
             'Cada perfil completado se apunta en el contador de la sesión y en un historial local de 10 perfiles (solo estadísticas, nunca audio).',
           ]}
         >
-          <VozLab />
+          <Suspense fallback={<LabFallback />}>
+            <VozLab />
+          </Suspense>
         </Project>
 
         <Project
@@ -332,7 +349,9 @@ export default function App() {
             'El cronómetro de 18 minutos suma cada día simulado y cada acción del jardín; el resumen final enseña qué has hecho sin salir de tu navegador.',
           ]}
         >
-          <JardinLab />
+          <Suspense fallback={<LabFallback />}>
+            <JardinLab />
+          </Suspense>
         </Project>
 
         <section className="author" id="autor" data-reveal aria-labelledby="author-title">

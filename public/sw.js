@@ -12,7 +12,7 @@
  * navegador. Al cambiar VERSION se limpian las cachés antiguas.
  */
 
-const VERSION = '18m-v3'
+const VERSION = '18m-v4'
 const SHELL = `${VERSION}-shell`
 const RUNTIME = `${VERSION}-runtime`
 

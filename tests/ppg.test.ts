@@ -5,6 +5,7 @@ import {
   analyzePPG,
   bandpass,
   detrend,
+  estimateRespiration,
   respiratoryRate,
   resampleWindow,
   stddev,
@@ -40,12 +41,24 @@ test('el modo activo sube el pulso y baja la HRV', () => {
   assert.ok(activo.rmssd < calma.rmssd, `esperaba menos HRV: ${activo.rmssd} vs ${calma.rmssd}`)
 })
 
-test('respiración y perfusión quedan en rangos fisiológicos', () => {
+test('la perfusión relativa queda en un rango razonable', () => {
   const a = analyzePPG(synth('calma'))
   assert.ok(a)
-  assert.ok(a.respiration !== null, 'debería estimar respiración')
-  assert.ok(a.respiration > 8 && a.respiration < 22, `rpm fuera de rango: ${a.respiration}`)
   assert.ok(a.perfusion > 0 && a.perfusion < 100, `perfusión fuera de rango: ${a.perfusion}`)
+})
+
+test('la respiración se marca inestable con ventana corta', () => {
+  const corta = estimateRespiration(synth('calma', 20))
+  assert.ok(corta)
+  assert.equal(corta.stable, false)
+  assert.ok(corta.seconds <= 21)
+})
+
+test('la respiración se estabiliza con 60 s de señal', () => {
+  const larga = estimateRespiration(synth('calma', 62))
+  assert.ok(larga)
+  assert.equal(larga.stable, true)
+  assert.ok(larga.rpm > 8 && larga.rpm < 22, `rpm fuera de rango: ${larga.rpm}`)
 })
 
 test('respiratoryRate necesita suficientes picos', () => {

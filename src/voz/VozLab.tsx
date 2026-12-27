@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { loadJSON, saveJSON, startSession, trackEvent } from '../session/store'
+import { STORAGE_KEYS } from '../site'
 import { buildStats, detectPitch, spectralCentroid, voiceProfile, type VoiceStats } from './voice'
 
 const SCRIPT =
   'Esta es mi voz, o lo que queda de ella cuando la convierto en datos. Leo estas frases para que el prototipo mida su tono, su brillo y su cadencia. Después, con treinta minutos más de audio y una GPU de segunda mano, mi voz cabe entera en un archivo local. Nadie la alquila.'
 const MAX_SECONDS = 45
 const WORDS = SCRIPT.trim().split(/\s+/).length
-const VOZ_KEY = '18m.voz.v1'
+const VOZ_KEY = STORAGE_KEYS.voz
 
 type SavedVoice = {
   at: number
