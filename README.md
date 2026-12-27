@@ -218,3 +218,6 @@ Sitio estático de Vite. En Vercel: framework **Vite**, build `npm run build`, s
   señales útiles para comparar dentro de una misma sesión, no medidas clínicas.
 - El historial (10 lecturas por demo) y el estado de la sesión viven en `localStorage`; borrar datos del sitio los
   elimina por completo.
+- El latido del cronómetro suma como mucho **5 segundos por vuelta**: si el sistema apaga la pantalla o congela la
+  pestaña con una demo activa, la sesión avanza a saltos y no recupera el tiempo congelado. Es deliberado: el reloj
+  mide tiempo activo, no tiempo transcurrido.

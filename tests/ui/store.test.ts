@@ -186,3 +186,30 @@ describe('actividad real', () => {
     expect(store.takeExpiryNotice()).toBeNull()
   })
 })
+
+describe('caducidad y gestos', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    sessionStorage.clear()
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-12-27T10:00:00Z'))
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('un gesto justo después de caducar no arranca la sesión sola', async () => {
+    const store = await freshStore()
+    const t0 = Date.now()
+    store.startSession(t0)
+    store.heartbeat(t0 + 13 * HOUR)
+    expect(store.getSession().startedAt).toBeNull()
+
+    // El último gesto que detecta la caducidad no debe reabrir la sesión.
+    store.touch(t0 + 13 * HOUR + 100)
+    store.heartbeat(t0 + 13 * HOUR + 1000)
+    expect(store.getSession().startedAt).toBeNull()
+    expect(store.elapsedSeconds()).toBe(0)
+  })
+})

@@ -132,7 +132,10 @@ export function touch(now = Date.now()) {
 
 /** Un latido por segundo: suma tiempo activo o deja el reloj quieto. */
 export function heartbeat(now = Date.now()) {
+  // Reloj hacia atrás (ajustes de hora, suspensión): nunca delta negativo.
   if (now < lastTick) lastTick = now
+  // Y nunca más de 5 s por latido: si el navegador congela la pestaña o se
+  // apaga la pantalla, no regalamos el salto entero. No lo quites «optimizando».
   const delta = Math.max(0, Math.min(now - lastTick, 5000))
   lastTick = now
   if (state.startedAt === null) return

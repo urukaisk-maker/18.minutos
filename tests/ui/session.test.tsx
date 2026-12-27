@@ -118,6 +118,15 @@ describe('cronómetro: comportamiento', () => {
     expect(localStorage.getItem('18m.session.expired')).toBeNull()
   })
 
+  it('el aviso de caducidad no arranca la sesión al tocar', () => {
+    localStorage.setItem('18m.session.expired', String(Date.now()))
+    render(<SessionTimer />)
+    fireEvent.pointerDown(window)
+    fireEvent.scroll(window)
+    expect(screen.getByText('empezar')).toBeTruthy()
+    expect(getSession().startedAt).toBeNull()
+  })
+
   it('descarga un resumen con lo medido en la sesión', async () => {
     const blobs: Blob[] = []
     const createObjectURL = vi.fn((blob: Blob) => {
