@@ -23,6 +23,7 @@
 
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: 78px;
   -webkit-text-size-adjust: 100%;
 }
 
@@ -708,7 +709,7 @@ button, input { font: inherit; color: inherit; }
   padding: 6px;
   overflow: hidden;
 }
-.plant { display: block; width: 100%; height: auto; max-height: 360px; }
+.plant { display: block; width: 100%; max-width: 310px; height: auto; margin: 0 auto; }
 .plant-sway { animation: sway 8s ease-in-out infinite alternate; }
 @keyframes sway {
   from { transform: rotate(-1.4deg); }
@@ -941,7 +942,7 @@ button, input { font: inherit; color: inherit; }
 /* ============ responsive ============ */
 @media (max-width: 1080px) {
   .hero { grid-template-columns: 1fr; }
-  .hero-art { min-height: 280px; order: -1; margin-bottom: 8px; }
+  .hero-art { min-height: 240px; }
   .hero-art .ecg { max-width: 380px; }
   .project-head { grid-template-columns: 70px minmax(0, 1fr); }
   .project-meta { grid-column: 2; grid-template-columns: 1fr 1fr; gap: 14px; }
@@ -967,7 +968,7 @@ button, input { font: inherit; color: inherit; }
   .script { font-size: 1.15rem; }
   .voice-metrics { gap: 10px; }
   .hero h1 { font-size: clamp(2.5rem, 12vw, 3.6rem); }
-  .hero-art { min-height: 200px; }
+  .hero-art { display: none; }
   .lab { padding: 12px; border-radius: 18px; }
   .pulse-screen { min-height: 300px; }
   .wave { min-height: 240px; }
