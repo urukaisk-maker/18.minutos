@@ -59,7 +59,7 @@ capturas de la interfaz.
 npm install
 npm run dev     # http://localhost:5173
 npm run build   # dist/  (index.html + privacidad.html)
-npm test        # 33 comprobaciones: DSP (node:test) + cronómetro y capítulo (Vitest + jsdom)
+npm test        # 41 comprobaciones: DSP (node:test) + cronómetro, capítulo y worker (Vitest + jsdom)
 npm run test:dsp  # solo la cadena de señal
 npm run test:ui   # solo el comportamiento del cronómetro y el montaje
 ```
@@ -83,6 +83,21 @@ la página en una pestaña nueva para conceder permisos.
 
 Nota: este repo **no** lleva archivo `CNAME` (eso es de GitHub Pages); en Vercel el dominio se configura en el
 proyecto.
+
+## Análisis en Web Worker
+
+El análisis del pulso vive en `src/pulso/analysis.ts` (`runAnalysis`), una sola implementación que usan el hilo
+principal y `src/pulso/ppg.worker.ts`. El cliente (`src/pulso/ppgClient.ts`):
+
+- Envía tiempos y valores como `Float32Array` **transferibles** (`postMessage(..., [times.buffer, values.buffer])`),
+  sin copias.
+- Mantiene **una sola petición en vuelo**: si el worker va lento, descarta ventanas en lugar de acumular cola.
+- Cae al hilo principal si no hay `Worker` o si el worker falla al arrancar. Misma firma, mismo resultado.
+- Manda `stop` al worker al detener la demo para no gastar CPU con la cámara apagada.
+
+El test de paridad compara la salida del worker y la síncrona con `toEqual` (no «similar») para señal en calma y en
+actividad; el worker va en su propio chunk (`ppg.worker-*.js`, ~5,5 kB) y el hilo principal no dibuja en
+`OffscreenCanvas`: el canvas sigue donde estaba, a propósito.
 
 ## La sesión de 18 minutos
 
@@ -161,6 +176,9 @@ src/
   ui/Modal.tsx         diálogo accesible con cierre al hacer scroll
   ui/Privacy.tsx       barra de aviso y diálogo de privacidad
   pulso/ppg.ts         resampleo, biquads RBJ, FFT radix-2, SQI, estrés, RSA, perfusión
+  pulso/analysis.ts    runAnalysis(): implementación única para worker y hilo principal
+  pulso/ppgClient.ts   worker con transferibles, una petición en vuelo y fallback
+  pulso/ppg.worker.ts  worker del análisis (start/stop)
   session/store.ts     tiempo activo, caducidad a 12 h y persistencia de la sesión
   session/SessionTimer.tsx  cronómetro circular, hitos, resumen y reinicio confirmado
   voz/voice.ts         YIN, centroide espectral, perfil exportable
@@ -218,6 +236,8 @@ Sitio estático de Vite. En Vercel: framework **Vite**, build `npm run build`, s
   señales útiles para comparar dentro de una misma sesión, no medidas clínicas.
 - El historial (10 lecturas por demo) y el estado de la sesión viven en `localStorage`; borrar datos del sitio los
   elimina por completo.
+- El Web Worker no cambia la precisión: solo dónde se calcula. Si el navegador no lo soporta, la misma función corre
+  en el hilo principal y la página puede ir algo menos fluida.
 - El latido del cronómetro suma como mucho **5 segundos por vuelta**: si el sistema apaga la pantalla o congela la
   pestaña con una demo activa, la sesión avanza a saltos y no recupera el tiempo congelado. Es deliberado: el reloj
   mide tiempo activo, no tiempo transcurrido.

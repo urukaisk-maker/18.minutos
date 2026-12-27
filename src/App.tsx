@@ -286,6 +286,7 @@ export default function App() {
             'La cámara hace de fotopletismógrafo: la hemoglobina absorbe luz y el volumen sanguíneo modula el brillo que llega al sensor.',
             'Cada fotograma se reduce a 64×48 píxeles; usamos el cociente R/(R+G+B) del centro para cancelar cambios de exposición.',
             'Rejilla a 30 Hz, ventana de 20 s, pasa-banda 0,75–3,4 Hz con biquads RBJ, FFT de 2048 puntos e interpolación parabólica del pico.',
+            'El análisis corre en un Web Worker con los arrays como transferibles (zero-copy); si el navegador no lo permite, la misma función se ejecuta en el hilo principal, con el mismo resultado.',
             'La calidad (SQI) es la fracción de energía espectral a ±0,12 Hz del pico. La HRV se calcula sobre los máximos del pulso filtrado.',
             'Respiración y perfusión salen de la misma señal: la tasa respiratoria por arritmia sinusal (RSA) sobre el tacograma de picos, y la perfusión como AC/DC de la señal cruda antes del filtro.',
             'El reloj de 18 minutos arranca con tu primer gesto y cuenta las mediciones, los perfiles de voz y los días de jardín. Las últimas 10 mediciones de pulso se guardan en tu navegador.',
