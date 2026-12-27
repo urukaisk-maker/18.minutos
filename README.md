@@ -1,17 +1,53 @@
-# 18.minutos · 03 — Híbridos bio-digitales
+<p align="center">
+  <img src="https://raw.githubusercontent.com/urukaisk-maker/18.minutos/master/public/img/hero.jpg" alt="Macro de un dedo sobre la cámara de un móvil: la luz roja del pulso y una onda verde recorren la oscuridad" width="340" />
+</p>
 
-Sitio editorial de una sola página con tres prototipos **que funcionan de verdad en el navegador**.
-Sin backend, sin cuentas, sin cookies y sin telemetría: la cámara, el micrófono y los datos del jardín se quedan
-en la pestaña.
+<h1 align="center">18.minutos · 03 — Híbridos bio-digitales</h1>
 
-Hecho por **[Urukais Klick](https://urukais.com)** — Manuel Casimiro Carrasco, desarrollador web en **Reus**
-(Baix Camp, Tarragona). Publicado en **<https://18minutos.urukais.com>**.
+<p align="center">
+  Tres prototipos bio-digitales que funcionan de verdad en el navegador.<br />
+  Por <a href="https://urukais.com">Urukais Klick</a> — Manuel Casimiro Carrasco, desarrollador web en Reus.
+</p>
+
+<p align="center">
+  <a href="https://18minutos.urukais.com"><b>18minutos.urukais.com</b></a> ·
+  código <b>MIT</b> · textos e imágenes <b>CC BY-NC-SA 4.0</b>
+</p>
+
+---
+
+Sin backend, sin cuentas, sin cookies y sin telemetría: la cámara, el micrófono y los datos del jardín se quedan en
+la pestaña. Las tres demos son procesado de señal real, no maquetas.
 
 | Sección | Qué hace en esta página | Qué falta para el mundo físico |
 | --- | --- | --- |
 | **3.1 Pulso** | Lee PPG desde la cámara: rejilla a 30 Hz, cociente R/(R+G+B), pasa-banda, FFT, calidad de señal (SQI), BPM y HRV (RMSSD) → nivel de estrés. Incluye señal sintética para probar sin cámara. | Nada: ya mide. La precisión depende de tapar la cámara y de la luz. |
 | **3.2 Voz** | Graba 30–45 s, estima tono fundamental con YIN, brillo espectral, rango p10–p90, cadencia y una huella de tono; exporta el perfil estadístico en JSON. | El clon real: 20–30 min de audio limpio + fine-tune (XTTS v2 / Piper) en una GPU local. El navegador solo compara prosodia con su propio TTS. |
 | **3.3 Jardín** | Simulador de hidroponía (pH, EC, temperatura, humedad, luz, depósito), asesor de reglas local, registro, diario visual de crecimiento con exportación a CSV. | ESP32 + sonda de pH + sensor de EC publicando por MQTT; el mismo diario, con datos reales. |
+
+## Imágenes del capítulo
+
+Las imágenes se generaron con IA a partir de prompts propios para este proyecto (están documentados en
+[`docs/prompts.md`](docs/prompts.md)) y se publican bajo CC BY-NC-SA 4.0. Son la identidad visual del capítulo, no
+capturas de la interfaz.
+
+### 3.1 · Pulso — fotopletismografía de cámara
+
+![Macro de un dedo iluminado en rojo sobre la lente de una cámara, con una onda de pulso flotando en la oscuridad](public/img/cover-pulso.jpg)
+
+### 3.2 · Voz — huella de tono, 70–350 Hz
+
+![Cintas azules y violetas de una huella de voz suspendidas en un vacío casi negro](public/img/cover-voz.jpg)
+
+### 3.3 · Jardín — raíces en solución nutritiva
+
+![Lechuga joven con las raíces suspendidas en agua, iluminada por luz verde lima desde el canal](public/img/cover-jardin.jpg)
+
+### Imagen social
+
+`public/og.png` (1200×630) se compone sobre arte generado y se usa en Open Graph y Twitter Card.
+
+![Híbridos bio-digitales: perfil humano hecho de luz y circuitos, con el título del capítulo](public/og.png)
 
 ## Arrancar
 
@@ -27,11 +63,10 @@ la página en una pestaña nueva para conceder permisos.
 ## Identidad, dominio y marca
 
 - Autoría: **Urukais Klick**, Manuel Casimiro Carrasco, Reus (Tarragona).
-- Dominio canónico: **https://18minutos.urukais.com** en `canonical`, `og:url`, `og:image`,
-  `twitter:image`, `robots.txt` y `sitemap.xml`.
+- Dominio canónico: **https://18minutos.urukais.com** en `canonical`, `og:url`, `og:image`, `twitter:image`,
+  `robots.txt` y `sitemap.xml`.
 - `src/site.ts` concentra nombre, ciudad, enlaces, año y claves de almacenamiento.
 - `index.html` incluye JSON-LD (`Person`, `ProfessionalService`, `WebPage`), Open Graph y Twitter Card.
-- `public/og.png` (1200×630) es la imagen social, compuesta sobre arte generado con IA.
 
 ### Configurar el dominio
 
@@ -51,24 +86,24 @@ proyecto.
   (Reus, Tarragona, España), correo de contacto y declaración explícita de que no hay venta, publicidad ni
   patrocinio. Sin NIF ni domicilio completo publicados.
 - La cámara y el micrófono **solo** se piden al pulsar un botón; no hay `getUserMedia` en la carga de la página.
-- Se declaran los terceros con efecto real: Vercel (hosting y logs) y Google Fonts (recibe la IP). Auto-alojar las
-  tipografías es la siguiente tarea.
+- Terceros declarados: Vercel (hosting y logs) y Google Fonts (recibe la IP). Auto-alojar las tipografías es la
+  siguiente tarea.
 
 ## Modales
 
 `src/ui/Modal.tsx` es un diálogo accesible: Escape, foco atrapado, foco devuelto al origen y cierre al pulsar fuera.
 
 - La tarjeta del autor (`modal === 'promo'`) se abre una vez por sesión y **se cierra al hacer scroll**
-  (`dismissOnScroll`), que es el gesto que pidió el cliente.
+  (`dismissOnScroll`).
 - El diálogo de privacidad **no** se cierra al hacer scroll: el consentimiento no puede escurrirse sin que el
   usuario decida.
 
 ## Licencias
 
-- Código: **MIT** (`LICENSE`).
-- Textos e imágenes: **CC BY-NC-SA 4.0** (`CONTENT-LICENSE.md`).
+- Código: **MIT** ([`LICENSE`](LICENSE)).
+- Textos e imágenes: **CC BY-NC-SA 4.0** ([`CONTENT-LICENSE.md`](CONTENT-LICENSE.md)).
 - Tipografías: SIL Open Font License (Instrument Serif, Inter, JetBrains Mono).
-- Imágenes generadas con IA; prompts en `docs/prompts.md`.
+- Imágenes generadas con IA; prompts en [`docs/prompts.md`](docs/prompts.md).
 
 ## Estructura
 
@@ -96,8 +131,7 @@ Sitio estático de Vite. En Vercel: framework **Vite**, build `npm run build`, s
 - `Strict-Transport-Security`, `X-Content-Type-Options`, `Referrer-Policy`.
 - `Permissions-Policy: camera=(self), microphone=(self), geolocation=(), payment=(), usb=()`.
 - `Content-Security-Policy` con `default-src 'self'`, Google Fonts permitido en `style-src`/`font-src`,
-  `media-src blob:` para la reproducción de la grabación de voz, `object-src 'none'` y `frame-ancestors 'self'`
-  para que nadie embeba las demos con cámara ajena.
+  `media-src blob:` para la reproducción de la grabación de voz, `object-src 'none'` y `frame-ancestors 'self'`.
 - `script-src` incluye `'unsafe-inline'` porque el JSON-LD y el arranque de Vite son `<script>` inline; no hay
   scripts de terceros.
 - Caché de una semana para `/img/*` y `/og.png`.
@@ -111,11 +145,14 @@ Sitio estático de Vite. En Vercel: framework **Vite**, build `npm run build`, s
    dominio del proyecto, aunque el canonical ya apunte al definitivo.
 2. Confirmar que `contacto@urukais.com` existe y responde; si no, cambiarlo en `privacidad.html`.
 3. Auto-alojar las tipografías para eliminar la petición a Google Fonts.
-4. Sustituir la tarjeta promocional del autor si se prefiere otro mensaje.
+4. Capturas reales de la interfaz: este README usa las imágenes del capítulo. Para screenshots hay que capturarlas
+   en un navegador (o añadir un script de Playwright en CI).
+5. Sustituir la tarjeta promocional del autor si se prefiere otro mensaje.
 
 ## Límites honestos
 
 - La HRV medida con la cámara es orientativa; no sustituye a un ECG.
-- El simulador del jardín usa física plausible, no agronomía certificada (1 día ≈ 43 s).
+- El simulador del jardín usa física plausible, no agronomía certificada (1 día ≈ 43 s), y limita las trazas de pH
+  automáticas a una cada 4 horas simuladas para que el registro sea legible.
 - La «IA» del jardín son reglas priorizadas sobre bandas agronómicas; el siguiente paso es un modelo pequeño sobre
   la serie histórica.
