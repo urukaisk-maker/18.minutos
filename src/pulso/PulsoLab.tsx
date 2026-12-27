@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   FS,
-  analyzePPG,
   bandpass,
   detrend,
-  estimateRespiration,
   resampleWindow,
   stddev,
   stressFrom,
@@ -13,6 +11,7 @@ import {
   type RawSample,
   type RespirationEstimate,
 } from './ppg'
+import { createPPGClient } from './ppgClient'
 import { loadJSON, saveJSON, setDemoActive, startSession, trackEvent } from '../session/store'
 import { STORAGE_KEYS } from '../site'
 
@@ -38,8 +37,6 @@ type SavedReading = {
 
 const ACCENT = '#ff6482'
 const PULSO_KEY = STORAGE_KEYS.pulso
-/** La respiración necesita 60 s de señal; recalcularla cada 2 s basta. */
-const RESP_EVERY_MS = 2000
 
 function camErrorMessage(e: unknown): string {
   const err = e as DOMException | undefined
@@ -85,7 +82,6 @@ export default function PulsoLab() {
   const bpmRef = useRef<number | null>(null)
   const readingRef = useRef<Reading | null>(null)
   const respRef = useRef<RespirationEstimate | null>(null)
-  const respAt = useRef(0)
 
   useEffect(() => {
     moodRef.current = mood
@@ -375,11 +371,11 @@ export default function PulsoLab() {
     return () => cancelAnimationFrame(raf)
   }, [mode])
 
-  /* Análisis periódico de la ventana. */
+  /* Análisis periódico: worker si el navegador lo permite, hilo principal si no. */
   useEffect(() => {
     if (mode === 'idle') return
-    const id = window.setInterval(() => {
-      const a = analyzePPG(rawRef.current)
+    const client = createPPGClient()
+    const unsubscribe = client.onResult(({ analysis: a, respiration }) => {
       if (!a) return
       if (!a.ready) {
         setReading((prev) => {
@@ -403,11 +399,9 @@ export default function PulsoLab() {
       readingRef.current = next
       bpmRef.current = next.bpm
       setReading(next)
-      if (Date.now() - respAt.current > RESP_EVERY_MS) {
-        respAt.current = Date.now()
-        const estimate = estimateRespiration(rawRef.current)
-        respRef.current = estimate
-        setResp(estimate)
+      if (respiration) {
+        respRef.current = respiration
+        setResp(respiration)
       }
       if (Date.now() - lastSave.current > 60000) {
         lastSave.current = Date.now()
@@ -418,8 +412,14 @@ export default function PulsoLab() {
         lastHistory.current = now
         setHistory((h) => [...h.slice(-59), Math.round(emaBpm.current ?? a.bpm)])
       }
-    }, 420)
-    return () => window.clearInterval(id)
+    })
+    const id = window.setInterval(() => client.analyze(rawRef.current), 420)
+    return () => {
+      window.clearInterval(id)
+      client.stop()
+      unsubscribe()
+      client.dispose()
+    }
   }, [mode, persist])
 
   useEffect(() => {
