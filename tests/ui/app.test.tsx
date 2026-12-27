@@ -1,6 +1,7 @@
-import { render, screen } from '@testing-library/react'
-import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../../src/App'
+import { getSession } from '../../src/session/store'
 
 beforeAll(() => {
   class IO {
@@ -25,6 +26,10 @@ beforeAll(() => {
 })
 
 describe('capítulo', () => {
+  beforeEach(() => {
+    localStorage.clear()
+  })
+
   it('monta el hero, el cronómetro y carga las tres demos diferidas', async () => {
     render(<App />)
     expect(screen.getByRole('heading', { level: 1 }).textContent).toMatch(/Híbridos/)
@@ -41,5 +46,15 @@ describe('capítulo', () => {
     render(<App />)
     await screen.findByRole('button', { name: /modo demo/i }, { timeout: 4000 })
     expect(gum).not.toHaveBeenCalled()
+  })
+
+  it('solo el botón Empezar abre la sesión; una demo no la arranca sola', async () => {
+    render(<App />)
+    const demo = await screen.findByRole('button', { name: /modo demo/i }, { timeout: 4000 })
+    fireEvent.click(demo)
+    expect(getSession().startedAt).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: /empezar la sesión/i }))
+    expect(getSession().startedAt).not.toBeNull()
   })
 })

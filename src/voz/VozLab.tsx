@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { loadJSON, saveJSON, setDemoActive, startSession, trackEvent } from '../session/store'
+import SessionHint from '../session/SessionHint'
+import ShareCard from '../share/ShareCard'
+import { loadJSON, saveJSON, setDemoActive, trackEvent } from '../session/store'
 import { STORAGE_KEYS } from '../site'
 import { buildStats, detectPitch, spectralCentroid, voiceProfile, type VoiceStats } from './voice'
 
@@ -136,7 +138,6 @@ export default function VozLab() {
   }, [])
 
   const start = useCallback(async () => {
-    startSession()
     setPhase('arming')
     setError(null)
     try {
@@ -350,6 +351,8 @@ export default function VozLab() {
 
           <canvas ref={canvasRef} className="voice-wave" aria-hidden="true" />
 
+          <SessionHint active={phase === 'recording' || (phase === 'review' && stats !== null)} />
+
           <div className="voice-controls">
             <button className={`btn ${playing ? 'is-on' : ''}`} onClick={playMine} disabled={!audioUrl}>
               {playing ? 'Parar mi voz' : 'Escuchar mi voz'}
@@ -358,6 +361,25 @@ export default function VozLab() {
               {speaking ? 'Parar síntesis' : 'Voz sintética (navegador)'}
             </button>
             <button className="btn ghost" onClick={download} disabled={!stats}>Exportar perfil .json</button>
+            <ShareCard
+              makeInput={() =>
+                stats
+                  ? {
+                      kind: 'voz' as const,
+                      data: {
+                        f0Median: stats.f0Median,
+                        f0Low: stats.f0Low,
+                        f0High: stats.f0High,
+                        centroid: stats.centroid,
+                        wordsPerMinute: stats.wordsPerMinute,
+                        histogram: stats.histogram,
+                      },
+                    }
+                  : null
+              }
+              disabled={!stats}
+              disabledHint="Graba una toma para tener perfil de voz"
+            />
             {audioUrl && (
               <audio ref={audioRef} src={audioUrl} onEnded={() => setPlaying(false)} hidden />
             )}

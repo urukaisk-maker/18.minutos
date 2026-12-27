@@ -289,7 +289,7 @@ export default function App() {
             'El análisis corre en un Web Worker con los arrays como transferibles (zero-copy); si el navegador no lo permite, la misma función se ejecuta en el hilo principal, con el mismo resultado.',
             'La calidad (SQI) es la fracción de energía espectral a ±0,12 Hz del pico. La HRV se calcula sobre los máximos del pulso filtrado.',
             'Respiración y perfusión salen de la misma señal: la tasa respiratoria por arritmia sinusal (RSA) sobre el tacograma de picos, y la perfusión como AC/DC de la señal cruda antes del filtro.',
-            'El reloj de 18 minutos arranca con tu primer gesto y cuenta las mediciones, los perfiles de voz y los días de jardín. Las últimas 10 mediciones de pulso se guardan en tu navegador.',
+            'El reloj de 18 minutos arranca cuando pulsas Empezar, y solo entonces cuenta mediciones, perfiles de voz y días de jardín. Las últimas 10 mediciones de pulso se guardan en tu navegador.',
             'Límite honesto: la HRV por cámara es orientativa y sensible al movimiento. La respiración es una estimación por RSA, no una espirometría. No sustituye a un ECG ni a una consulta.',
           ]}
         >
@@ -319,6 +319,7 @@ export default function App() {
             'Un clon real necesita corpus transcrito, alineación y fine-tune (XTTS v2 o Piper). Inferencia local: una GPU de 8 GB sobra.',
             'La síntesis integrada del navegador solo aproxima tono y velocidad; sirve para comparar prosodia, no para clonar.',
             'Cada perfil completado se apunta en el contador de la sesión y en un historial local de 10 perfiles (solo estadísticas, nunca audio).',
+            'El Jardín usa ese perfil para leer su diario con la voz del navegador: velocidad según tu cadencia y tono según tu F0. Aproximación, no clonación.',
           ]}
         >
           <Suspense fallback={<LabFallback />}>
@@ -348,6 +349,7 @@ export default function App() {
             'El piloto automático corrige el pH en la banda 5,75–6,25 y deja una única traza cada 4 horas simuladas: es una decisión de diseño para que el registro sea legible, no un límite del modelo.',
             'Simulación honesta: 1 día ≈ 43 segundos. La física es plausible, no agronomía certificada.',
             'El cronómetro de 18 minutos suma cada día simulado y cada acción del jardín; el resumen final enseña qué has hecho sin salir de tu navegador.',
+            'El botón «Leer con mi voz» toma el último perfil de 3.2 Voz, ajusta rate/pitch y lee las últimas cuatro entradas del diario con la voz del sistema; se cancela al salir.',
           ]}
         >
           <Suspense fallback={<LabFallback />}>

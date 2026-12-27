@@ -11,8 +11,8 @@ import {
   startSession,
   subscribeSession,
   takeExpiryNotice,
-  touch,
 } from './store'
+import { useSessionActivity } from './useSessionActivity'
 import { buildSummaryText, formatClock, summaryFileName } from './summary'
 
 const MILESTONES = [
@@ -20,8 +20,6 @@ const MILESTONES = [
   { at: 12 * 60, text: 'Doce minutos: con HRV y respiración puedes distinguir calma de activación.' },
   { at: 18 * 60, text: 'Dieciocho minutos: sesión completa. Esto es todo lo que da de sí un capítulo.' },
 ]
-
-const ACTIVITY_EVENTS = ['pointerdown', 'keydown', 'wheel', 'scroll', 'touchstart'] as const
 
 export default function SessionTimer() {
   const session = useSyncExternalStore(subscribeSession, getSession, getSession)
@@ -45,11 +43,7 @@ export default function SessionTimer() {
   }, [])
 
   /* Cualquier gesto mantiene vivo el reloj; sin gestos 5 min, se pausa. */
-  useEffect(() => {
-    const onActivity = () => touch()
-    ACTIVITY_EVENTS.forEach((event) => window.addEventListener(event, onActivity, { passive: true }))
-    return () => ACTIVITY_EVENTS.forEach((event) => window.removeEventListener(event, onActivity))
-  }, [])
+  useSessionActivity()
 
   const elapsed = Math.min(SESSION_SECONDS, elapsedSeconds())
   const remaining = SESSION_SECONDS - elapsed

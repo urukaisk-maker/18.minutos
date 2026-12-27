@@ -12,7 +12,9 @@ import {
   type RespirationEstimate,
 } from './ppg'
 import { createPPGClient } from './ppgClient'
-import { loadJSON, saveJSON, setDemoActive, startSession, trackEvent } from '../session/store'
+import SessionHint from '../session/SessionHint'
+import ShareCard from '../share/ShareCard'
+import { loadJSON, saveJSON, setDemoActive, trackEvent } from '../session/store'
 import { STORAGE_KEYS } from '../site'
 
 type Mode = 'idle' | 'camera' | 'sim'
@@ -109,6 +111,40 @@ export default function PulsoLab() {
     trackEvent('pulso')
   }, [])
 
+  /** Onda corta filtrada para la tarjeta: se calcula al pulsar, no en cada render. */
+  const cardWave = (): number[] | null => {
+    const x0 = resampleWindow(rawRef.current, 6, FS)
+    if (!x0 || x0.length < 30) return null
+    const base = detrend(x0)
+    const sd = stddev(base) || 1
+    const norm = new Float64Array(base.length)
+    for (let i = 0; i < base.length; i++) norm[i] = base[i] / sd
+    const filt = bandpass(norm, FS, 0.75, 3.4)
+    let max = 1e-9
+    for (let i = 0; i < filt.length; i++) max = Math.max(max, Math.abs(filt[i]))
+    const step = Math.max(1, Math.floor(filt.length / 300))
+    const out: number[] = []
+    for (let i = 0; i < filt.length; i += step) out.push(filt[i] / max)
+    return out
+  }
+
+  const cardInput = () => {
+    const r = readingRef.current
+    if (!r?.ready) return null
+    return {
+      kind: 'pulso' as const,
+      data: {
+        bpm: r.bpm,
+        sqi: r.sqi,
+        rmssd: r.rmssd,
+        respiration: respRef.current?.rpm ?? null,
+        perfusion: r.perfusion,
+        stress: r.stress,
+        wave: cardWave(),
+      },
+    }
+  }
+
   const clearHistory = useCallback(() => {
     setSaved([])
     saveJSON(PULSO_KEY, [])
@@ -137,7 +173,6 @@ export default function PulsoLab() {
   useEffect(() => () => stop(), [stop])
 
   const startSim = useCallback(() => {
-    startSession()
     streamRef.current?.getTracks().forEach((t) => t.stop())
     streamRef.current = null
     rawRef.current = []
@@ -155,7 +190,6 @@ export default function PulsoLab() {
   }, [])
 
   const startCamera = useCallback(async () => {
-    startSession()
     setMode('camera')
     setStatus('starting')
     setError(null)
@@ -498,6 +532,7 @@ export default function PulsoLab() {
         </div>
 
         <aside className="pulse-readout">
+          <SessionHint active={Boolean(reading?.ready)} />
           <div className="bpm">
             <span className="bpm-num mono">{reading?.ready ? reading.bpm : '––'}</span>
             <span className="bpm-unit mono">ppm</span>
@@ -579,6 +614,12 @@ export default function PulsoLab() {
               )}
             </svg>
           </div>
+
+          <ShareCard
+            makeInput={cardInput}
+            disabled={!reading?.ready}
+            disabledHint="Mide unos segundos de señal antes de crear la tarjeta"
+          />
 
           <div className="saved-block">
             <span className="mono dim tiny">tus mediciones · {saved.length}</span>
