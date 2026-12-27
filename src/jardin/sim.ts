@@ -199,14 +199,21 @@ export function tick(input: GardenState): GardenState {
     if (action === 'nutrients' || action === 'lamp') {
       return { ...next, log: next.log.slice(1) }
     }
+    // El pH se corrige a menudo; solo dejamos una traza cada 4 horas simuladas.
+    if (action === 'phUp' || action === 'phDown') {
+      const lastPh = st.log.find((l) => l.text.includes('Corrección de pH'))
+      const now = st.day * 1440 + st.minute
+      const before = lastPh ? lastPh.day * 1440 + lastPh.minute : -1e9
+      if (now - before < 240) return { ...next, log: next.log.slice(1) }
+    }
     if (next.log[0]) next.log[0] = { ...next.log[0], text: `[auto] ${next.log[0].text}` }
     return next
   }
 
   if (s.auto) {
     if (s.reservoir < 45) s = autoAct(s, 'water')
-    if (s.ph < 5.7) s = autoAct(s, 'phUp')
-    else if (s.ph > 6.3) s = autoAct(s, 'phDown')
+    if (s.ph < 5.75) s = autoAct(s, 'phUp')
+    else if (s.ph > 6.25) s = autoAct(s, 'phDown')
     if (s.ec < 1.65) s = autoAct(s, 'nutrients')
     else if (s.ec > 2.35) s = autoAct(s, 'refresh')
     // fotoperiodo automático 07:00–21:00
