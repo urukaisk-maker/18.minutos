@@ -289,7 +289,7 @@ export default function App() {
             'El análisis corre en un Web Worker con los arrays como transferibles (zero-copy); si el navegador no lo permite, la misma función se ejecuta en el hilo principal, con el mismo resultado.',
             'La calidad (SQI) es la fracción de energía espectral a ±0,12 Hz del pico. La HRV se calcula sobre los máximos del pulso filtrado.',
             'Respiración y perfusión salen de la misma señal: la tasa respiratoria por arritmia sinusal (RSA) sobre el tacograma de picos, y la perfusión como AC/DC de la señal cruda antes del filtro.',
-            'El reloj de 18 minutos arranca con tu primer gesto y cuenta las mediciones, los perfiles de voz y los días de jardín. Las últimas 10 mediciones de pulso se guardan en tu navegador.',
+            'El reloj de 18 minutos arranca cuando pulsas Empezar, y solo entonces cuenta mediciones, perfiles de voz y días de jardín. Las últimas 10 mediciones de pulso se guardan en tu navegador.',
             'Límite honesto: la HRV por cámara es orientativa y sensible al movimiento. La respiración es una estimación por RSA, no una espirometría. No sustituye a un ECG ni a una consulta.',
           ]}
         >

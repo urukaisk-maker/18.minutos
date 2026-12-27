@@ -1301,6 +1301,16 @@ button, input { font: inherit; color: inherit; }
 }
 .metric-hint { margin-top: 6px; line-height: 1.5; }
 
+.share-card-trigger { justify-self: start; }
+.card-preview {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: #060908;
+}
+
 .lab-skeleton {
   min-height: 320px;
   display: grid;

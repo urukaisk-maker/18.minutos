@@ -85,16 +85,20 @@ describe('reloj de la sesión', () => {
     expect(store.getSession().counts.pulso).toBe(0)
   })
 
-  it('cuenta eventos y arranca la sesión en el primero', async () => {
+  it('un tick pasivo no arranca la sesión; dentro de una sesión sí cuenta', async () => {
     const store = await freshStore()
+    store.trackEvent('jardin', Date.now())
     expect(store.getSession().startedAt).toBeNull()
-    store.trackEvent('voz', Date.now())
-    expect(store.getSession().startedAt).not.toBeNull()
-    expect(store.getSession().counts.voz).toBe(1)
+    expect(store.getSession().counts.jardin).toBe(0)
+
+    store.startSession(Date.now())
+    store.trackEvent('jardin', Date.now() + 1000)
+    expect(store.getSession().counts.jardin).toBe(1)
   })
 
   it('resetSession deja el reloj a cero sin tocar nada más', async () => {
     const store = await freshStore()
+    store.startSession(Date.now())
     store.trackEvent('pulso', Date.now())
     store.heartbeat(Date.now() + 1000)
     store.resetSession()

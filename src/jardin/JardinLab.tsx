@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { setDemoActive, startSession, trackEvent } from '../session/store'
+import ShareCard from '../share/ShareCard'
+import { setDemoActive, trackEvent } from '../session/store'
 import { STORAGE_KEYS } from '../site'
 import Plant from './Plant'
 import {
@@ -68,7 +69,6 @@ export default function JardinLab() {
   }, [state.paused, state.speed])
 
   const act = (a: Action) => {
-    startSession()
     trackEvent('jardin')
     setState((s) => applyAction(s, a))
   }
@@ -112,8 +112,7 @@ export default function JardinLab() {
         </div>
         <div className="lab-actions">
           <button className={`btn ${state.paused ? '' : 'is-on'}`} onClick={() => {
-              startSession()
-              setState((s) => ({ ...s, paused: !s.paused }))
+                        setState((s) => ({ ...s, paused: !s.paused }))
             }}>
             {state.paused ? 'Reanudar' : 'Pausa'}
           </button>
@@ -123,8 +122,7 @@ export default function JardinLab() {
             ))}
           </div>
           <button className={`btn small ${state.auto ? 'is-on' : ''}`} onClick={() => {
-              startSession()
-              trackEvent('jardin')
+                        trackEvent('jardin')
               setState((s) => ({ ...s, auto: !s.auto }))
             }}>
             IA {state.auto ? 'auto' : 'manual'}
@@ -231,6 +229,20 @@ export default function JardinLab() {
           <header className="diary-head">
             <span className="mono tiny dim">diario visual · {state.diary.length} entradas</span>
             <button className="btn ghost tiny-btn" onClick={exportCsv} disabled={!state.diary.length}>CSV</button>
+            <ShareCard
+              label="Tarjeta"
+              makeInput={() => ({
+                kind: 'jardin' as const,
+                data: {
+                  day: state.day,
+                  health: state.health,
+                  growth: state.growth,
+                  stage: stage.name,
+                  ph: state.ph,
+                  ec: state.ec,
+                },
+              })}
+            />
           </header>
           <form
             className="diary-form"

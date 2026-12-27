@@ -162,8 +162,10 @@ export function heartbeat(now = Date.now()) {
 }
 
 export function trackEvent(kind: SessionKind, now = Date.now()) {
-  if (state.startedAt === null) startSession(now)
-  else touch(now)
+  // Solo cuenta dentro de una sesión abierta: un día de jardín que avanza solo
+  // (o una medición suelta) no arranca el reloj por su cuenta.
+  if (state.startedAt === null) return
+  touch(now)
   commit(
     {
       ...state,

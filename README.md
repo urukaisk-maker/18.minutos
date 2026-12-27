@@ -19,8 +19,9 @@
 Sin backend, sin cuentas, sin cookies y sin telemetría: la cámara, el micrófono y los datos del jardín se quedan en
 la pestaña. Las tres demos son procesado de señal real, no maquetas.
 
-Sobre esta página corre una **sesión de 18 minutos**: el cronómetro de la barra superior arranca con tu primer gesto,
-marca los hitos de 4′, 12′ y 18′, y termina con un resumen de lo medido en *esa* sesión. Cada demo guarda sus últimas
+Sobre esta página corre una **sesión de 18 minutos**: el cronómetro de la barra superior arranca cuando pulsas
+**Empezar**, marca los hitos de 4′, 12′ y 18′, y termina con un resumen de lo medido en *esa* sesión. Las demos
+funcionan igual sin sesión; solo el botón Empezar abre el reloj. Cada demo guarda sus últimas
 diez lecturas en `localStorage`, con un botón para borrarlas; nada viaja a un servidor.
 
 | Sección | Qué hace en esta página | Qué falta para el mundo físico |
@@ -59,7 +60,7 @@ capturas de la interfaz.
 npm install
 npm run dev     # http://localhost:5173
 npm run build   # dist/  (index.html + privacidad.html)
-npm test        # 41 comprobaciones: DSP (node:test) + cronómetro, capítulo y worker (Vitest + jsdom)
+npm test        # 49 comprobaciones: DSP (node:test) + cronómetro, capítulo, worker y tarjetas (Vitest + jsdom)
 npm run test:dsp  # solo la cadena de señal
 npm run test:ui   # solo el comportamiento del cronómetro y el montaje
 ```
@@ -99,10 +100,27 @@ El test de paridad compara la salida del worker y la síncrona con `toEqual` (no
 actividad; el worker va en su propio chunk (`ppg.worker-*.js`, ~5,5 kB) y el hilo principal no dibuja en
 `OffscreenCanvas`: el canvas sigue donde estaba, a propósito.
 
+## Tarjetas PNG
+
+Cada demo puede generar una tarjeta de 1200×630 (`src/share/card.ts`) con lo que acabas de medir: la onda y el BPM en
+pulso, el histograma de tono en voz, el día y las barras de salud/crecimiento en jardín. Es un canvas local con
+`toBlob` y un enlace `download`, más `navigator.share` si el navegador acepta archivos. Nada se sube.
+
+- Tipografías: `document.fonts.load()` antes de dibujar; si fallan, se usa la del sistema.
+- La previsualización en el modal lleva un `alt` descriptivo con las cifras («Tarjeta de tu pulso: 68 ppm, calidad
+  86%, 42 ms de HRV…»).
+- Nombre de archivo: `18minutos-<demo>-AAAAMMDD-HHmm.png`.
+- La tarjeta es estática: no se anima nada antes de capturarla, así que `prefers-reduced-motion` no cambia el
+  resultado.
+
 ## La sesión de 18 minutos
 
 `src/session/store.ts` guarda el estado en `18m.session.v1` y `SessionTimer.tsx` lo pinta en la barra superior.
 
+- **Un único arranque: el botón Empezar.** Ni los ticks del jardín, ni encender la cámara, ni medir el pulso abren la
+  sesión por su cuenta. Mientras no la abras, las demos funcionan pero no suman; al abrirla, cuentan las mediciones,
+  los perfiles y los días que ocurran a partir de ese momento. (Antes el jardín, que simula solo al cargar, podía
+  arrancar la sesión sin que nadie tocara nada; ya no.)
 - **Tiempo activo, no tiempo de reloj.** Un latido por segundo suma milésimas solo si la pestaña está visible y hay
   **actividad real**: gestos recientes *o* una demo en marcha (cámara encendida, grabación o jardín corriendo). Mirar
   la onda sin tocar nada cuenta. Sin nada de eso durante 5 minutos el reloj se detiene y la etiqueta pasa a
@@ -179,6 +197,8 @@ src/
   pulso/analysis.ts    runAnalysis(): implementación única para worker y hilo principal
   pulso/ppgClient.ts   worker con transferibles, una petición en vuelo y fallback
   pulso/ppg.worker.ts  worker del análisis (start/stop)
+  share/card.ts        tarjetas PNG 1200×630 (pulso, voz, jardín)
+  share/ShareCard.tsx  botón, previsualización con alt y descarga/compartir
   session/store.ts     tiempo activo, caducidad a 12 h y persistencia de la sesión
   session/SessionTimer.tsx  cronómetro circular, hitos, resumen y reinicio confirmado
   voz/voice.ts         YIN, centroide espectral, perfil exportable
@@ -236,6 +256,8 @@ Sitio estático de Vite. En Vercel: framework **Vite**, build `npm run build`, s
   señales útiles para comparar dentro de una misma sesión, no medidas clínicas.
 - El historial (10 lecturas por demo) y el estado de la sesión viven en `localStorage`; borrar datos del sitio los
   elimina por completo.
+- El worker asume que el sitio se sirve en la **raíz del dominio** (Vite genera `/assets/...` con `base: '/'`). Si
+  algún día se publica en un subdirectorio, hay que pasar a `base: './'` y revisar rutas.
 - El Web Worker no cambia la precisión: solo dónde se calcula. Si el navegador no lo soporta, la misma función corre
   en el hilo principal y la página puede ir algo menos fluida.
 - El latido del cronómetro suma como mucho **5 segundos por vuelta**: si el sistema apaga la pantalla o congela la
