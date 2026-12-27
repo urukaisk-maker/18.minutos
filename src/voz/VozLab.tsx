@@ -1,10 +1,22 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { loadJSON, saveJSON, setDemoActive, startSession, trackEvent } from '../session/store'
+import { STORAGE_KEYS } from '../site'
 import { buildStats, detectPitch, spectralCentroid, voiceProfile, type VoiceStats } from './voice'
 
 const SCRIPT =
   'Esta es mi voz, o lo que queda de ella cuando la convierto en datos. Leo estas frases para que el prototipo mida su tono, su brillo y su cadencia. Después, con treinta minutos más de audio y una GPU de segunda mano, mi voz cabe entera en un archivo local. Nadie la alquila.'
 const MAX_SECONDS = 45
 const WORDS = SCRIPT.trim().split(/\s+/).length
+const VOZ_KEY = STORAGE_KEYS.voz
+
+type SavedVoice = {
+  at: number
+  f0Median: number
+  f0Low: number
+  f0High: number
+  centroid: number
+  wordsPerMinute: number
+}
 
 type Phase = 'idle' | 'arming' | 'recording' | 'processing' | 'review'
 
@@ -16,6 +28,7 @@ export default function VozLab() {
   const [error, setError] = useState<string | null>(null)
   const [playing, setPlaying] = useState(false)
   const [speaking, setSpeaking] = useState(false)
+  const [saved, setSaved] = useState<SavedVoice[]>(() => loadJSON<SavedVoice[]>(VOZ_KEY, []))
 
   const streamRef = useRef<MediaStream | null>(null)
   const ctxRef = useRef<AudioContext | null>(null)
@@ -110,7 +123,20 @@ export default function VozLab() {
     ctx.stroke()
   }
 
+  /* Grabar o procesar cuenta como actividad: el cronómetro no exige gestos. */
+  useEffect(() => {
+    const busy = phase === 'recording' || phase === 'processing'
+    setDemoActive('voz', busy)
+    return () => setDemoActive('voz', false)
+  }, [phase])
+
+  const clearSaved = useCallback(() => {
+    setSaved([])
+    saveJSON(VOZ_KEY, [])
+  }, [])
+
   const start = useCallback(async () => {
+    startSession()
     setPhase('arming')
     setError(null)
     try {
@@ -149,6 +175,22 @@ export default function VozLab() {
         const s = buildStats(f0Ref.current, centroidRef.current, attemptsRef.current, dur, WORDS)
         setStats(s)
         setPhase('review')
+        if (s) {
+          const entry: SavedVoice = {
+            at: Date.now(),
+            f0Median: s.f0Median,
+            f0Low: s.f0Low,
+            f0High: s.f0High,
+            centroid: s.centroid,
+            wordsPerMinute: s.wordsPerMinute,
+          }
+          setSaved((prev) => {
+            const next = [entry, ...prev].slice(0, 10)
+            saveJSON(VOZ_KEY, next)
+            return next
+          })
+          trackEvent('voz')
+        }
         teardownAudio()
       }
       rec.start(250)
@@ -354,6 +396,22 @@ export default function VozLab() {
               ))}
             </div>
             <div className="hist-axis mono dim tiny"><span>70</span><span>210</span><span>350</span></div>
+          </div>
+
+          <div className="saved-block">
+            <span className="mono dim tiny">tus perfiles · {saved.length}</span>
+            {saved.length > 0 ? (
+              <b className="mono">
+                {Math.round(saved.reduce((a, v) => a + v.f0Median, 0) / saved.length)} Hz de media
+              </b>
+            ) : (
+              <span className="mono dim tiny">se guardan en tu navegador, sin subir nada</span>
+            )}
+            {saved.length > 0 && (
+              <button className="btn tiny-btn ghost" onClick={clearSaved}>
+                Borrar
+              </button>
+            )}
           </div>
 
           <dl className="profile mono">

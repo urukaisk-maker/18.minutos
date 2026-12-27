@@ -14,6 +14,7 @@ export type Analysis = {
   sqi: number
   coherence: number
   rmssd: number | null
+  perfusion: number
   wave: Float64Array
   seconds: number
   ready: boolean
@@ -234,6 +235,12 @@ export function analyzePPG(raw: RawSample[], windowS = WINDOW_S): Analysis | nul
   const coherence = bandPow > 0 ? near / bandPow : 0
   const sqi = clamp((coherence - 0.15) / 0.45)
 
+  // Índice de perfusión: componente pulsátil (AC) sobre la continua (DC).
+  let mean = 0
+  for (let i = 0; i < x0.length; i++) mean += x0[i]
+  mean /= x0.length
+  const perfusion = mean > 0 ? (stddev(x0) / mean) * 100 : 0
+
   const peaks = detectPeaks(filtered, FS)
   const rr: number[] = []
   for (let i = 1; i < peaks.length; i++) {
@@ -264,6 +271,7 @@ export function analyzePPG(raw: RawSample[], windowS = WINDOW_S): Analysis | nul
     sqi,
     coherence,
     rmssd,
+    perfusion,
     wave,
     seconds,
     ready,
@@ -283,6 +291,111 @@ export function stressLabel(score: number): { label: string; hint: string } {
   if (score < 32) return { label: 'Calma', hint: 'Parasimpático al mando. Buen momento para pensar despacio.' }
   if (score < 64) return { label: 'Activación', hint: 'Sistema listo. Ni bloqueado ni desbordado.' }
   return { label: 'Tensión', hint: 'Respira cuatro segundos dentro, seis fuera. Vuelve a medir.' }
+}
+
+/**
+ * Frecuencia respiratoria a partir de la arritmia sinusal respiratoria.
+ * Remuestrea el tacograma de intervalos RR a 4 Hz y busca el pico entre 0,12 y 0,5 Hz.
+ */
+export type RespirationEstimate = {
+  /** Respiraciones por minuto. */
+  rpm: number
+  /** Verdadero cuando hay ventana suficiente (40 s) para fiarse del número. */
+  stable: boolean
+  seconds: number
+}
+
+/**
+ * Respiración por arritmia sinusal respiratoria (RSA).
+ *
+ * La ventana es de 60 s a propósito: con 20 s, la banda 0,12–0,5 Hz tiene una
+ * resolución de 0,05 Hz y el número baila. Con 40 s o más se marca `stable`.
+ * Devuelve `null` si aún no hay señal suficiente.
+ */
+export function estimateRespiration(raw: RawSample[], windowS = 60): RespirationEstimate | null {
+  const x0 = resampleWindow(raw, windowS)
+  if (!x0) return null
+  const x = detrend(x0)
+  const sd = stddev(x)
+  if (!(sd > 1e-9)) return null
+  for (let i = 0; i < x.length; i++) x[i] /= sd
+
+  const filtered = bandpass(x, FS, 0.6, 3.5)
+  const peaks = detectPeaks(filtered, FS)
+  const rpm = respiratoryRate(peaks, FS)
+  if (rpm === null) return null
+
+  const seconds = x0.length / FS
+  return { rpm, stable: seconds >= 40 && peaks.length >= 12, seconds }
+}
+
+export function respiratoryRate(peaks: number[], fs: number): number | null {
+  if (peaks.length < 9) return null
+  const times: number[] = []
+  const rr: number[] = []
+  for (let i = 1; i < peaks.length; i++) {
+    const d = (peaks[i] - peaks[i - 1]) / fs
+    if (d < 0.32 || d > 1.7) continue
+    times.push((peaks[i] + peaks[i - 1]) / (2 * fs))
+    rr.push(d)
+  }
+  if (times.length < 8) return null
+  const span = times[times.length - 1] - times[0]
+  if (span < 8) return null
+
+  const gridFs = 4
+  const n = Math.floor(span * gridFs)
+  if (n < 32) return null
+  const series = new Float64Array(n)
+  let j = 0
+  for (let i = 0; i < n; i++) {
+    const t = times[0] + i / gridFs
+    while (j < times.length - 2 && times[j + 1] < t) j++
+    const a = rr[j]
+    const b = rr[j + 1] ?? a
+    const dt = times[j + 1] - times[j]
+    const w = dt > 1e-6 ? (t - times[j]) / dt : 0
+    series[i] = a + (b - a) * Math.min(1, Math.max(0, w))
+  }
+  const det = detrend(series)
+
+  let N = 1
+  while (N < n * 2) N <<= 1
+  const re = new Float64Array(N)
+  const im = new Float64Array(N)
+  for (let i = 0; i < n; i++) {
+    const w = n > 1 ? 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (n - 1)) : 1
+    re[i] = det[i] * w
+  }
+  fft(re, im)
+
+  const lo = Math.max(1, Math.ceil((0.12 * N) / gridFs))
+  const hi = Math.min((N >> 1) - 1, Math.floor((0.5 * N) / gridFs))
+  let best = -1
+  let bestPow = 0
+  for (let i = lo; i <= hi; i++) {
+    const pow = re[i] * re[i] + im[i] * im[i]
+    if (pow > bestPow) {
+      bestPow = pow
+      best = i
+    }
+  }
+  if (best < 0 || bestPow <= 0) return null
+
+  let f = (best * gridFs) / N
+  if (best > 1 && best < (N >> 1) - 1) {
+    const a = Math.log(re[best - 1] * re[best - 1] + im[best - 1] * im[best - 1] + 1e-20)
+    const b = Math.log(bestPow + 1e-20)
+    const c = Math.log(re[best + 1] * re[best + 1] + im[best + 1] * im[best + 1] + 1e-20)
+    const denom = a - 2 * b + c
+    if (Math.abs(denom) > 1e-12) {
+      const d = (0.5 * (a - c)) / denom
+      if (Math.abs(d) < 1) f = ((best + d) * gridFs) / N
+    }
+  }
+
+  const breaths = f * 60
+  return breaths >= 6 && breaths <= 30 ? breaths : null
 }
 
 /**

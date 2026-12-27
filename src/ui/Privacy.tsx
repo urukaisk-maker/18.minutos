@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { SITE, STORAGE_KEYS } from '../site'
+import { SITE, STORAGE_KEYS, clearAllData } from '../site'
 import Modal from './Modal'
 
 export function PrivacyBar({ onDetails, onAccept }: { onDetails: () => void; onAccept: () => void }) {
@@ -27,14 +27,7 @@ export function PrivacyDialog({ onClose }: { onClose: () => void }) {
   const [cleared, setCleared] = useState(false)
 
   const clearAll = () => {
-    for (const key of Object.values(STORAGE_KEYS)) {
-      try {
-        localStorage.removeItem(key)
-        sessionStorage.removeItem(key)
-      } catch {
-        /* almacenamiento bloqueado: nada que borrar */
-      }
-    }
+    clearAllData()
     setCleared(true)
     window.setTimeout(() => window.location.reload(), 1100)
   }
@@ -66,6 +59,18 @@ export function PrivacyDialog({ onClose }: { onClose: () => void }) {
         <div>
           <dt>{STORAGE_KEYS.promo}</dt>
           <dd>que ya viste la tarjeta del autor · sessionStorage</dd>
+        </div>
+        <div>
+          <dt>{STORAGE_KEYS.session}</dt>
+          <dd>reloj y contadores de la sesión de 18 minutos · caduca a las 12 h</dd>
+        </div>
+        <div>
+          <dt>{STORAGE_KEYS.pulso}</dt>
+          <dd>tus 10 últimas mediciones de pulso · localStorage</dd>
+        </div>
+        <div>
+          <dt>{STORAGE_KEYS.voz}</dt>
+          <dd>tus 10 últimos perfiles de voz (solo estadísticas) · localStorage</dd>
         </div>
       </dl>
       <p className="modal-note">

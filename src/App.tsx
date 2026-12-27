@@ -1,10 +1,24 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import PulsoLab from './pulso/PulsoLab'
-import VozLab from './voz/VozLab'
-import JardinLab from './jardin/JardinLab'
+import { Suspense, lazy, useEffect, useRef, useState, type ReactNode } from 'react'
+import SessionTimer from './session/SessionTimer'
 import Modal from './ui/Modal'
 import { PrivacyBar, PrivacyDialog } from './ui/Privacy'
 import { COVERS, PRIVACY_VERSION, SITE, STORAGE_KEYS } from './site'
+
+/*
+ * Las tres demos se cargan en trozos aparte: el capítulo se lee y se navega sin
+ * descargar la FFT ni el simulador hasta que hacen falta.
+ */
+const PulsoLab = lazy(() => import('./pulso/PulsoLab'))
+const VozLab = lazy(() => import('./voz/VozLab'))
+const JardinLab = lazy(() => import('./jardin/JardinLab'))
+
+function LabFallback() {
+  return (
+    <div className="lab-skeleton mono tiny" role="status">
+      cargando demo…
+    </div>
+  )
+}
 
 const NAV = [
   { id: 'pulso', label: '3.1 Pulso' },
@@ -184,6 +198,7 @@ export default function App() {
               </a>
             ))}
           </nav>
+          <SessionTimer />
         </div>
       </header>
 
@@ -272,10 +287,14 @@ export default function App() {
             'Cada fotograma se reduce a 64×48 píxeles; usamos el cociente R/(R+G+B) del centro para cancelar cambios de exposición.',
             'Rejilla a 30 Hz, ventana de 20 s, pasa-banda 0,75–3,4 Hz con biquads RBJ, FFT de 2048 puntos e interpolación parabólica del pico.',
             'La calidad (SQI) es la fracción de energía espectral a ±0,12 Hz del pico. La HRV se calcula sobre los máximos del pulso filtrado.',
-            'Límite honesto: la HRV por cámara es orientativa y sensible al movimiento. No sustituye a un ECG ni a una consulta.',
+            'Respiración y perfusión salen de la misma señal: la tasa respiratoria por arritmia sinusal (RSA) sobre el tacograma de picos, y la perfusión como AC/DC de la señal cruda antes del filtro.',
+            'El reloj de 18 minutos arranca con tu primer gesto y cuenta las mediciones, los perfiles de voz y los días de jardín. Las últimas 10 mediciones de pulso se guardan en tu navegador.',
+            'Límite honesto: la HRV por cámara es orientativa y sensible al movimiento. La respiración es una estimación por RSA, no una espirometría. No sustituye a un ECG ni a una consulta.',
           ]}
         >
-          <PulsoLab />
+          <Suspense fallback={<LabFallback />}>
+            <PulsoLab />
+          </Suspense>
         </Project>
 
         <Project
@@ -298,9 +317,12 @@ export default function App() {
             'El perfil exportable contiene estadísticas, nunca audio: puedes compartirlo sin regalar tu identidad vocal.',
             'Un clon real necesita corpus transcrito, alineación y fine-tune (XTTS v2 o Piper). Inferencia local: una GPU de 8 GB sobra.',
             'La síntesis integrada del navegador solo aproxima tono y velocidad; sirve para comparar prosodia, no para clonar.',
+            'Cada perfil completado se apunta en el contador de la sesión y en un historial local de 10 perfiles (solo estadísticas, nunca audio).',
           ]}
         >
-          <VozLab />
+          <Suspense fallback={<LabFallback />}>
+            <VozLab />
+          </Suspense>
         </Project>
 
         <Project
@@ -324,9 +346,12 @@ export default function App() {
             'El diario se guarda en localStorage y se exporta a CSV. El siguiente paso físico: ESP32 + sonda de pH analógica + sensor EC.',
             'El piloto automático corrige el pH en la banda 5,75–6,25 y deja una única traza cada 4 horas simuladas: es una decisión de diseño para que el registro sea legible, no un límite del modelo.',
             'Simulación honesta: 1 día ≈ 43 segundos. La física es plausible, no agronomía certificada.',
+            'El cronómetro de 18 minutos suma cada día simulado y cada acción del jardín; el resumen final enseña qué has hecho sin salir de tu navegador.',
           ]}
         >
-          <JardinLab />
+          <Suspense fallback={<LabFallback />}>
+            <JardinLab />
+          </Suspense>
         </Project>
 
         <section className="author" id="autor" data-reveal aria-labelledby="author-title">
@@ -390,6 +415,7 @@ export default function App() {
           <div className="footer-notes mono tiny dim">
             <span>cámara y micrófono solo con tu permiso</span>
             <span>sin cookies · sin analytics · sin cuentas</span>
+            <span>instalable · funciona sin conexión tras la primera visita</span>
             <span>no es un dispositivo médico</span>
           </div>
           <div className="footer-actions">

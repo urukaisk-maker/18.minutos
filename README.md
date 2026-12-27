@@ -19,9 +19,13 @@
 Sin backend, sin cuentas, sin cookies y sin telemetría: la cámara, el micrófono y los datos del jardín se quedan en
 la pestaña. Las tres demos son procesado de señal real, no maquetas.
 
+Sobre esta página corre una **sesión de 18 minutos**: el cronómetro de la barra superior arranca con tu primer gesto,
+marca los hitos de 4′, 12′ y 18′, y termina con un resumen de lo medido en *esa* sesión. Cada demo guarda sus últimas
+diez lecturas en `localStorage`, con un botón para borrarlas; nada viaja a un servidor.
+
 | Sección | Qué hace en esta página | Qué falta para el mundo físico |
 | --- | --- | --- |
-| **3.1 Pulso** | Lee PPG desde la cámara: rejilla a 30 Hz, cociente R/(R+G+B), pasa-banda, FFT, calidad de señal (SQI), BPM y HRV (RMSSD) → nivel de estrés. Incluye señal sintética para probar sin cámara. | Nada: ya mide. La precisión depende de tapar la cámara y de la luz. |
+| **3.1 Pulso** | Lee PPG desde la cámara: rejilla a 30 Hz, cociente R/(R+G+B), pasa-banda, FFT, calidad de señal (SQI), BPM, HRV (RMSSD) → nivel de estrés, respiración por RSA y perfusión AC/DC, con onda cruda y filtrada en directo. Incluye señal sintética para probar sin cámara. | Nada: ya mide. La precisión depende de tapar la cámara y de la luz. |
 | **3.2 Voz** | Graba 30–45 s, estima tono fundamental con YIN, brillo espectral, rango p10–p90, cadencia y una huella de tono; exporta el perfil estadístico en JSON. | El clon real: 20–30 min de audio limpio + fine-tune (XTTS v2 / Piper) en una GPU local. El navegador solo compara prosodia con su propio TTS. |
 | **3.3 Jardín** | Simulador de hidroponía (pH, EC, temperatura, humedad, luz, depósito), asesor de reglas local, registro, diario visual de crecimiento con exportación a CSV. | ESP32 + sonda de pH + sensor de EC publicando por MQTT; el mismo diario, con datos reales. |
 
@@ -55,6 +59,9 @@ capturas de la interfaz.
 npm install
 npm run dev     # http://localhost:5173
 npm run build   # dist/  (index.html + privacidad.html)
+npm test        # 33 comprobaciones: DSP (node:test) + cronómetro y capítulo (Vitest + jsdom)
+npm run test:dsp  # solo la cadena de señal
+npm run test:ui   # solo el comportamiento del cronómetro y el montaje
 ```
 
 La cámara y el micrófono requieren `https://` o `localhost`. En una vista previa embebida puede hacer falta abrir
@@ -76,6 +83,43 @@ la página en una pestaña nueva para conceder permisos.
 
 Nota: este repo **no** lleva archivo `CNAME` (eso es de GitHub Pages); en Vercel el dominio se configura en el
 proyecto.
+
+## La sesión de 18 minutos
+
+`src/session/store.ts` guarda el estado en `18m.session.v1` y `SessionTimer.tsx` lo pinta en la barra superior.
+
+- **Tiempo activo, no tiempo de reloj.** Un latido por segundo suma milésimas solo si la pestaña está visible y hay
+  **actividad real**: gestos recientes *o* una demo en marcha (cámara encendida, grabación o jardín corriendo). Mirar
+  la onda sin tocar nada cuenta. Sin nada de eso durante 5 minutos el reloj se detiene y la etiqueta pasa a
+  «pausada»; cualquier scroll, clic o tecla lo reanuda. Una pestaña abierta toda la noche no regala minutos.
+- **No hay pausa manual**, a propósito: un único estado de pausa (por inactividad) evita confundir dos motivos
+  distintos con el mismo texto. El anuncio de lector de pantalla lo dice completo: «Sesión en pausa por inactividad».
+- **Caducidad a las 12 h.** Al cargar, o durante el propio latido, una sesión con más de 12 horas sin actividad se
+  reinicia. El lunes no heredas los 12 minutos del viernes, y el cronómetro avisa: «Tu sesión anterior se cerró por
+  inactividad» con un botón para descartar el aviso.
+- **Resumen exportable.** El modal descarga un `.txt` con fecha, tiempo activo, contadores e hitos alcanzados. Se
+  genera con un `Blob` en el navegador: sin servidor, sin cuenta.
+- **Reiniciar con confirmación.** El botón del resumen pide un segundo clic («Sí, empezar de cero») y no toca los
+  historiales de pulso ni de voz.
+- **Accesibilidad.** El anillo es decorativo (`aria-hidden`); el tiempo vive en una región `role="timer"` con
+  `aria-live="polite"` que anuncia los minutos restantes y los hitos, y las animaciones se apagan con
+  `prefers-reduced-motion`.
+
+## Instalable y sin conexión
+
+`public/manifest.webmanifest` declara la app (nombre, iconos de 192/512 y una variante *maskable*, atajos a
+`#pulso`, `#voz` y `#jardin`). `public/sw.js` guarda el armazón del capítulo en la primera visita: las navegaciones
+van a red con la caché como respaldo y los recursos con hash se sirven desde caché. Al cambiar `VERSION` en el
+service worker se purgan las cachés anteriores.
+
+El registro solo ocurre en producción (`import.meta.env.PROD`), así que `npm run dev` recarga módulos sin
+interferencias. `privacidad.html` está en la lista de precache: el enlace del pie funciona sin conexión.
+
+En Vercel, `sw.js` se sirve con `Cache-Control: public, max-age=0, s-maxage=0, must-revalidate` para que el edge no
+sirva una versión vieja del worker, y `/assets/*` va con `max-age=31536000, immutable` (Vite ya les pone hash, así que
+un deploy no invalida el bundle ni rompe el offline). La cabecera `Service-Worker-Allowed: /` **no es necesaria** aquí (el worker ya
+vive en la raíz); se deja documentada porque sí hace falta si algún día se sirve desde `/assets/sw.js`. Los iconos
+maskable llevan el símbolo al 66 % del lienzo, dentro de la zona segura del 80 % que recorta Android.
 
 ## Privacidad
 
@@ -116,12 +160,19 @@ src/
   styles.css           sistema visual + estilos de modales y página legal
   ui/Modal.tsx         diálogo accesible con cierre al hacer scroll
   ui/Privacy.tsx       barra de aviso y diálogo de privacidad
-  pulso/ppg.ts         resampleo, biquads RBJ, FFT radix-2, SQI, estrés
+  pulso/ppg.ts         resampleo, biquads RBJ, FFT radix-2, SQI, estrés, RSA, perfusión
+  session/store.ts     tiempo activo, caducidad a 12 h y persistencia de la sesión
+  session/SessionTimer.tsx  cronómetro circular, hitos, resumen y reinicio confirmado
   voz/voice.ts         YIN, centroide espectral, perfil exportable
   jardin/sim.ts        modelo de estados, asesor por reglas, diario
 public/img/            imágenes del capítulo
 public/og.png          imagen social 1200×630
 docs/prompts.md        prompts de las imágenes y montaje del OG
+tests/ppg.test.ts      comprobaciones de la cadena de señal con señales sintéticas
+tests/ui/              Vitest + testing-library: cronómetro, caducidad, borrado y montaje
+public/sw.js           service worker (precache del armazón, offline)
+public/manifest.webmanifest  manifest instalable
+vitest.config.ts       entorno jsdom para tests/ui
 ```
 
 ## Desplegar
@@ -148,11 +199,25 @@ Sitio estático de Vite. En Vercel: framework **Vite**, build `npm run build`, s
 4. Capturas reales de la interfaz: este README usa las imágenes del capítulo. Para screenshots hay que capturarlas
    en un navegador (o añadir un script de Playwright en CI).
 5. Sustituir la tarjeta promocional del autor si se prefiere otro mensaje.
+6. Actualizar a Vitest 4 (y Vite 6) para cerrar los avisos de dependencias de desarrollo (`tinypool`, `esbuild`);
+   producción ya está en 0 vulnerabilidades. Revisado en diciembre de 2026: no bloquea, pero conviene no dejarlo
+   envejecer.
 
 ## Límites honestos
 
 - La HRV medida con la cámara es orientativa; no sustituye a un ECG.
+- La respiración es una **estimación por RSA** (arritmia sinusal respiratoria), no una espirometría: con ventanas de
+  menos de 40 s se marca «inestable» a propósito y la UI pide más señal.
+- La perfusión es un **ratio AC/DC relativo** de la señal cruda, útil para comparar dentro de una misma sesión. No es
+  el índice de perfusión clínico de la pulsioximetría.
 - El simulador del jardín usa física plausible, no agronomía certificada (1 día ≈ 43 s), y limita las trazas de pH
   automáticas a una cada 4 horas simuladas para que el registro sea legible.
 - La «IA» del jardín son reglas priorizadas sobre bandas agronómicas; el siguiente paso es un modelo pequeño sobre
   la serie histórica.
+- La respiración se estima por arritmia sinusal respiratoria (RSA) y la perfusión es una relación AC/DC relativa: son
+  señales útiles para comparar dentro de una misma sesión, no medidas clínicas.
+- El historial (10 lecturas por demo) y el estado de la sesión viven en `localStorage`; borrar datos del sitio los
+  elimina por completo.
+- El latido del cronómetro suma como mucho **5 segundos por vuelta**: si el sistema apaga la pantalla o congela la
+  pestaña con una demo activa, la sesión avanza a saltos y no recupera el tiempo congelado. Es deliberado: el reloj
+  mide tiempo activo, no tiempo transcurrido.
