@@ -82,6 +82,16 @@ la página en una pestaña nueva para conceder permisos.
 Nota: este repo **no** lleva archivo `CNAME` (eso es de GitHub Pages); en Vercel el dominio se configura en el
 proyecto.
 
+## Instalable y sin conexión
+
+`public/manifest.webmanifest` declara la app (nombre, iconos de 192/512 y una variante *maskable*, atajos a
+`#pulso`, `#voz` y `#jardin`). `public/sw.js` guarda el armazón del capítulo en la primera visita: las navegaciones
+van a red con la caché como respaldo y los recursos con hash se sirven desde caché. Al cambiar `VERSION` en el
+service worker se purgan las cachés anteriores.
+
+El registro solo ocurre en producción (`import.meta.env.PROD`), así que `npm run dev` recarga módulos sin
+interferencias. En Vercel, `sw.js` se sirve con `Cache-Control: must-revalidate` y `Service-Worker-Allowed: /`.
+
 ## Privacidad
 
 - **No hay cookies**, ni analítica, ni publicidad, ni formularios, ni cuentas.

@@ -1,0 +1,52 @@
+{
+  "id": "/",
+  "name": "18.minutos · Híbridos bio-digitales",
+  "short_name": "18.minutos",
+  "description": "Tres prototipos bio-digitales que funcionan en el navegador: pulso por cámara, huella de voz y un jardín hidropónico simulado. Sin cuentas ni servidores.",
+  "lang": "es",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#060908",
+  "theme_color": "#060908",
+  "categories": ["education", "science", "utilities"],
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Medir el pulso",
+      "short_name": "Pulso",
+      "url": "/#pulso"
+    },
+    {
+      "name": "Medir la voz",
+      "short_name": "Voz",
+      "url": "/#voz"
+    },
+    {
+      "name": "Abrir el jardín",
+      "short_name": "Jardín",
+      "url": "/#jardin"
+    }
+  ]
+}

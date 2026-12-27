@@ -396,6 +396,7 @@ export default function App() {
           <div className="footer-notes mono tiny dim">
             <span>cámara y micrófono solo con tu permiso</span>
             <span>sin cookies · sin analytics · sin cuentas</span>
+            <span>instalable · funciona sin conexión tras la primera visita</span>
             <span>no es un dispositivo médico</span>
           </div>
           <div className="footer-actions">
