@@ -1,13 +1,18 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import PulsoLab from './pulso/PulsoLab'
 import VozLab from './voz/VozLab'
 import JardinLab from './jardin/JardinLab'
+import Modal from './ui/Modal'
+import { PrivacyBar, PrivacyDialog } from './ui/Privacy'
+import { COVERS, PRIVACY_VERSION, SITE, STORAGE_KEYS } from './site'
 
 const NAV = [
   { id: 'pulso', label: '3.1 Pulso' },
   { id: 'voz', label: '3.2 Voz' },
   { id: 'jardin', label: '3.3 Jardín' },
 ]
+
+type Cover = { src: string; alt: string; caption: string }
 
 type ProjectProps = {
   id: string
@@ -19,10 +24,11 @@ type ProjectProps = {
   start: string
   plan: [string, string][]
   notes: string[]
+  cover: Cover
   children: ReactNode
 }
 
-function Project({ id, index, title, accent, tagline, why, start, plan, notes, children }: ProjectProps) {
+function Project({ id, index, title, accent, tagline, why, start, plan, notes, cover, children }: ProjectProps) {
   return (
     <section id={id} className={`project ${accent}`} data-reveal>
       <header className="project-head">
@@ -42,6 +48,14 @@ function Project({ id, index, title, accent, tagline, why, start, plan, notes, c
           </div>
         </div>
       </header>
+
+      <figure className="cover">
+        <img src={cover.src} alt={cover.alt} width={2100} height={750} loading="lazy" decoding="async" />
+        <figcaption className="mono tiny">
+          <span>{cover.caption}</span>
+          <span className="dim">imagen generada para este capítulo · CC BY-NC-SA</span>
+        </figcaption>
+      </figure>
 
       {children}
 
@@ -72,6 +86,30 @@ function Project({ id, index, title, accent, tagline, why, start, plan, notes, c
 
 export default function App() {
   const [active, setActive] = useState<string>('')
+  const [modal, setModal] = useState<'privacy' | 'promo' | null>(null)
+  const [privacyAck, setPrivacyAck] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(STORAGE_KEYS.privacy) === PRIVACY_VERSION
+    } catch {
+      return false
+    }
+  })
+
+  const modalRef = useRef(modal)
+  modalRef.current = modal
+
+  const acceptPrivacy = () => {
+    setPrivacyAck(true)
+    setModal(null)
+    try {
+      localStorage.setItem(STORAGE_KEYS.privacy, PRIVACY_VERSION)
+    } catch {
+      /* almacenamiento bloqueado */
+    }
+  }
+
+  const openPrivacy = () => setModal('privacy')
+  const closeModal = () => setModal(null)
 
   useEffect(() => {
     const els = NAV.map((n) => document.getElementById(n.id)).filter((el): el is HTMLElement => Boolean(el))
@@ -88,15 +126,39 @@ export default function App() {
   useEffect(() => {
     const obs = new IntersectionObserver(
       (entries) => {
-        for (const e of entries) if (e.isIntersecting) {
-          e.target.classList.add('in')
-          obs.unobserve(e.target)
+        for (const e of entries) {
+          if (e.isIntersecting) {
+            e.target.classList.add('in')
+            obs.unobserve(e.target)
+          }
         }
       },
       { rootMargin: '0px 0px -12% 0px' },
     )
     document.querySelectorAll('[data-reveal]').forEach((el) => obs.observe(el))
     return () => obs.disconnect()
+  }, [])
+
+  /* Tarjeta del autor: una sola vez por sesión, y solo si ya estás leyendo. */
+  useEffect(() => {
+    let seen = false
+    try {
+      seen = sessionStorage.getItem(STORAGE_KEYS.promo) === '1'
+    } catch {
+      seen = false
+    }
+    if (seen) return
+    const timer = window.setTimeout(() => {
+      if (modalRef.current) return
+      if (window.scrollY < 600) return
+      try {
+        sessionStorage.setItem(STORAGE_KEYS.promo, '1')
+      } catch {
+        /* sin sessionStorage: no insistimos */
+      }
+      setModal('promo')
+    }, 42000)
+    return () => window.clearTimeout(timer)
   }, [])
 
   return (
@@ -110,6 +172,9 @@ export default function App() {
               <path d="M2 13h6l3-8 4 16 4-12 3 6h6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
             <span>18.minutos</span>
+          </a>
+          <a className="topbar-by mono" href={SITE.author.site} target="_blank" rel="noopener noreferrer">
+            por Urukais Klick
           </a>
           <span className="nav-index mono">cap. 03 / híbridos</span>
           <nav className="nav" aria-label="Proyectos">
@@ -126,7 +191,7 @@ export default function App() {
         <section className="hero" data-reveal>
           <div className="hero-glow" aria-hidden="true" />
           <div className="hero-copy">
-            <p className="eyebrow mono">capítulo 03 · híbridos bio-digitales</p>
+            <p className="eyebrow mono">capítulo 03 · híbridos bio-digitales · por Urukais Klick</p>
             <h1>
               Híbridos <em>bio-digitales</em>
             </h1>
@@ -143,24 +208,22 @@ export default function App() {
               <li>3 prototipos</li>
               <li>0 servidores</li>
               <li>100% en tu navegador</li>
-              <li>18 min para empezar</li>
+              <li>Reus · {SITE.year}</li>
             </ul>
           </div>
-          <div className="hero-art" aria-hidden="true">
-            <div className="orbit orbit-a" />
-            <div className="orbit orbit-b" />
-            <svg viewBox="0 0 460 200" className="ecg">
-              <path
-                d="M0 120 H90 l14 -6 10 -52 16 104 14 -78 12 32 h28 l12 -10 14 10 h30 l10 -70 14 138 12 -68 h34 l12 -24 12 24 h60 l12 -8 14 8 H460"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinejoin="round"
-                strokeLinecap="round"
-              />
-            </svg>
-            <span className="hero-tag mono">ppg · f0 · ec</span>
-          </div>
+          <figure className="hero-figure">
+            <img
+              src="/img/hero.jpg"
+              alt="Macro de un dedo sobre la cámara de un móvil: la luz roja del pulso y una onda verde recorren la escena."
+              width={1024}
+              height={1536}
+            />
+            <figcaption className="hero-figcaption mono">
+              <span className="dot live" />
+              ppg · 30 hz · local
+            </figcaption>
+            <span className="hero-figure-credit mono tiny">imagen generada · CC BY-NC-SA</span>
+          </figure>
         </section>
 
         <div className="protocol" data-reveal>
@@ -195,6 +258,7 @@ export default function App() {
           index="3.1"
           title="Pulso"
           accent="accent-pulso"
+          cover={COVERS.pulso}
           tagline="Una app que lee tu ritmo cardíaco desde la cámara del móvil y te dice tu nivel de estrés en tiempo real, sin wearable."
           why="La salud deja de necesitar hardware dedicado."
           start="WebRTC + procesado de señal + un modelo pequeño. Funciona razonablemente bien."
@@ -219,6 +283,7 @@ export default function App() {
           index="3.2"
           title="Voz"
           accent="accent-voz"
+          cover={COVERS.voz}
           tagline="Un sintetizador de voz personal que suena a ti: grabas 30 minutos, entrenas un modelo local y desde entonces tus textos se leen con tu voz."
           why="La voz deja de ser un dato biométrico que se alquila."
           start="Piper + Coqui + un fine-tune pequeño en una GPU de segunda mano."
@@ -228,7 +293,7 @@ export default function App() {
             ['12–18′', 'Prepara el corpus real: 20–30 min limpios, mono, sin música ni ruido.'],
           ]}
           notes={[
-            'El tono se estima por autocorrelación normalizada sobre 2048 muestras a 48 kHz, con rechazo de octava y umbral de correlación 0,32.',
+            'El tono se estima por YIN (diferencia acumulada normalizada) sobre 2048 muestras, con diezmado a 24 kHz.',
             'El brillo es el centroide espectral ponderado en magnitud, en Hz. La huella de tono son 24 bins entre 70 y 350 Hz.',
             'El perfil exportable contiene estadísticas, nunca audio: puedes compartirlo sin regalar tu identidad vocal.',
             'Un clon real necesita corpus transcrito, alineación y fine-tune (XTTS v2 o Piper). Inferencia local: una GPU de 8 GB sobra.',
@@ -243,6 +308,7 @@ export default function App() {
           index="3.3"
           title="Jardín"
           accent="accent-jardin"
+          cover={COVERS.jardin}
           tagline="Hidroponía doméstica controlada por IA local que aprende de tus plantas: riego, luz, nutrientes y un diario visual de crecimiento."
           why="La comida vuelve a ser local y computable."
           start="ESP32 + sensores + una web app de diario. La parte de «IA» puede ser simple al principio."
@@ -262,6 +328,37 @@ export default function App() {
           <JardinLab />
         </Project>
 
+        <section className="author" id="autor" data-reveal aria-labelledby="author-title">
+          <div className="author-mark" aria-hidden="true">
+            UK
+          </div>
+          <div className="author-copy">
+            <span className="mono tiny">quién firma este capítulo</span>
+            <h2 id="author-title">Urukais Klick</h2>
+            <p>
+              Soy <strong>Manuel Casimiro Carrasco</strong>, desarrollador web en {SITE.author.city}. Diseño y
+              programo sitios como este: interfaces que se pueden tocar, procesado de señal en el navegador y cero
+              dependencias innecesarias. Si algo no funciona en un móvil de verdad, no cuenta.
+            </p>
+            <div className="author-links mono">
+              <a href={SITE.author.site} target="_blank" rel="noopener noreferrer">
+                urukais.com ↗
+              </a>
+              <a href={SITE.author.github} target="_blank" rel="noopener noreferrer">
+                github ↗
+              </a>
+              <a href="/privacidad.html">aviso legal y licencias</a>
+            </div>
+          </div>
+          <div className="author-meta mono tiny dim">
+            <span>{SITE.author.city} · {SITE.author.region}</span>
+            <span>código {SITE.licenses.code}</span>
+            <span>textos {SITE.licenses.content}</span>
+            <span>imágenes generadas con IA</span>
+            <span>sin cookies · sin analytics</span>
+          </div>
+        </section>
+
         <section className="closing" data-reveal>
           <h2>
             La máquina deja de <em>observarte</em> y empieza a <em>escucharte</em>.
@@ -279,20 +376,62 @@ export default function App() {
 
       <footer className="footer">
         <div className="footer-inner">
-          <div>
-            <span className="mono tiny dim">18.minutos · capítulo 03</span>
-            <p>Híbridos bio-digitales. Tres demos, cero servidores.</p>
+          <div className="footer-brand">
+            <span className="mono tiny dim">18.minutos · capítulo 03 · {SITE.year}</span>
+            <p>
+              Híbridos bio-digitales, por <strong>Urukais Klick</strong> — {SITE.author.name}, {SITE.author.city}.
+            </p>
+            <p className="mono tiny dim">
+              © {SITE.year} {SITE.author.name}. Código {SITE.licenses.code}; textos e imágenes{' '}
+              {SITE.licenses.content}.
+            </p>
           </div>
           <div className="footer-notes mono tiny dim">
-            <span>cámara y micrófono se usan solo con tu permiso</span>
-            <span>sin analytics · sin cookies · sin cuentas</span>
+            <span>cámara y micrófono solo con tu permiso</span>
+            <span>sin cookies · sin analytics · sin cuentas</span>
             <span>no es un dispositivo médico</span>
           </div>
-          <a className="brand small" href="#top">
-            <span>volver arriba ↑</span>
-          </a>
+          <div className="footer-actions">
+            <button className="btn small ghost" onClick={openPrivacy}>
+              Privacidad y datos
+            </button>
+            <a className="btn small ghost" href="/privacidad.html">
+              Aviso legal
+            </a>
+            <a className="brand small" href="#top">
+              volver arriba ↑
+            </a>
+          </div>
         </div>
       </footer>
+
+      {!privacyAck && <PrivacyBar onDetails={openPrivacy} onAccept={acceptPrivacy} />}
+      {modal === 'privacy' && <PrivacyDialog onClose={closeModal} />}
+      <Modal
+        open={modal === 'promo'}
+        onClose={closeModal}
+        dismissOnScroll
+        eyebrow="autor · reus · disponible para proyectos"
+        title="Esto lo firma Urukais Klick"
+      >
+        <p className="modal-lead">
+          Manuel Casimiro Carrasco, desarrollador web en Reus. Este capítulo —demos incluidas— lo he diseñado y
+          programado yo: PPG en el navegador, análisis de voz sin subir audio y un simulador de hidroponía con
+          diario persistente.
+        </p>
+        <ul className="modal-list">
+          <li>Sitios a medida, rápidos y sin dependencias de más.</li>
+          <li>Prototipos que se pueden probar el mismo día: si no funciona en tu móvil, no vale.</li>
+        </ul>
+        <div className="modal-actions">
+          <a className="btn btn-accent" href={SITE.author.site} target="_blank" rel="noopener noreferrer">
+            Ver urukais.com ↗
+          </a>
+          <button className="btn" onClick={closeModal}>
+            Seguir leyendo
+          </button>
+        </div>
+      </Modal>
     </div>
   )
 }

@@ -18,5 +18,13 @@
     "@vitejs/plugin-react": "^4.3.4",
     "typescript": "^5.6.3",
     "vite": "^5.4.11"
+  },
+  "description": "Capítulo 03 · Híbridos bio-digitales — 18.minutos, por Urukais Klick",
+  "author": "Manuel Casimiro Carrasco (Urukais Klick) — https://urukais.com",
+  "license": "MIT",
+  "homepage": "https://18-minutos.vercel.app/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/urukaisk-maker/18.minutos.git"
   }
 }

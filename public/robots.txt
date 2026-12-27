@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+# Cambia el dominio si publicas en otro sitio.
+Sitemap: https://18-minutos.vercel.app/sitemap.xml
