@@ -355,10 +355,10 @@ export default function VozLab() {
 
           <div className="voice-controls">
             <button className={`btn ${playing ? 'is-on' : ''}`} onClick={playMine} disabled={!audioUrl}>
-              {playing ? 'Parar mi voz' : 'Escuchar mi voz'}
+              {playing ? 'Parar grabación' : 'Escuchar mi grabación'}
             </button>
             <button className={`btn ${speaking ? 'is-on' : ''}`} onClick={speak} disabled={!stats}>
-              {speaking ? 'Parar síntesis' : 'Voz sintética (navegador)'}
+              {speaking ? 'Parar síntesis' : 'Voz aproximada (navegador)'}
             </button>
             <button className="btn ghost" onClick={download} disabled={!stats}>Exportar perfil .json</button>
             <ShareCard

@@ -29,7 +29,7 @@ const pulso: PulsoCardData = {
   rmssd: 42,
   respiration: 14,
   perfusion: 2.4,
-  stress: 31,
+  activation: 31,
   wave: Array.from({ length: 120 }, (_, i) => Math.sin(i / 6)),
 }
 

@@ -31,7 +31,7 @@ const input = {
     rmssd: 38,
     respiration: 13,
     perfusion: 2.1,
-    stress: 28,
+    activation: 28,
     wave: [0, 1, -1, 0.5, -0.5],
   },
 }

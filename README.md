@@ -60,7 +60,7 @@ capturas de la interfaz.
 npm install
 npm run dev     # http://localhost:5173
 npm run build   # dist/  (index.html + privacidad.html)
-npm test        # 58 comprobaciones: DSP (node:test) + cronómetro, capítulo, worker, tarjetas, voz y anexos (Vitest + jsdom)
+npm test        # 75 comprobaciones: DSP (node:test) + cronómetro, capítulo, worker, tarjetas, voz, anexos y copy (Vitest + jsdom)
 npm run test:dsp  # solo la cadena de señal
 npm run test:ui   # solo el comportamiento del cronómetro y el montaje
 ```
@@ -157,6 +157,25 @@ pulso, el histograma de tono en voz, el día y las barras de salud/crecimiento e
 - **Accesibilidad.** El anillo es decorativo (`aria-hidden`); el tiempo vive en una región `role="timer"` con
   `aria-live="polite"` que anuncia los minutos restantes y los hitos, y las animaciones se apagan con
   `prefers-reduced-motion`.
+
+## Decisiones de copy
+
+El texto también se revisa: hay frases que el capítulo decidió no usar y que no deben volver.
+
+- **«Estrés» fuera de Pulso.** La rueda mide un **índice de activación** (pulso + HRV), con la etiqueta «calma /
+  activación / carga alta» y una línea que aclara que no es una medida clínica de estrés. El tagline habla de pulso,
+  variabilidad y respiración estimada, no de «nivel de estrés en tiempo real».
+- **«IA» fuera del Jardín.** Es un asesor por reglas: el tagline dice «control local por reglas», el botón dice
+  «asesor auto / manual» y el panel «asesor local · reglas + series». Las imágenes del capítulo sí son generadas con
+  IA y eso se sigue diciendo, porque es cierto.
+- **Voz distingue dos botones.** «Escuchar mi grabación» reproduce tu audio real (el que acabas de grabar);
+  «Voz aproximada (navegador)» es la síntesis, que solo aproxima tono y velocidad. Antes el primero decía «Escuchar
+  mi voz» y se confundía con un clon.
+- **SQI sin relleno.** Sin señal se muestra `SQI —`, no `SQI 000%`; con señal, el porcentaje tal cual (0–100).
+- **Tres ventanas, etiquetadas.** `FFT 20 s` para el pulso, `60 s` para la respiración por RSA y `72 s` para la HRV
+  del historial. La pantalla lo resume en una línea y el `title` del rótulo lo explica.
+- La guardia vive en `tests/ui/copy.test.ts`: lee las fuentes y falla si reaparecen «nivel de estrés», «IA local»,
+  «Escuchar mi voz», `padStart(3` o la jerga «tono autonómico».
 
 ## Anexos editoriales
 
@@ -289,14 +308,16 @@ Sitio estático de Vite. En Vercel: framework **Vite**, build `npm run build`, s
 ## Límites honestos
 
 - La HRV medida con la cámara es orientativa; no sustituye a un ECG.
+- El medidor de Pulso es un **índice de activación** (0 = calma, 100 = carga alta) que mezcla pulso y HRV. No es un
+  «nivel de estrés» y la UI lo dice en pequeño debajo de la rueda: la HRV óptica no permite sostener ese claim.
 - La respiración es una **estimación por RSA** (arritmia sinusal respiratoria), no una espirometría: con ventanas de
   menos de 40 s se marca «inestable» a propósito y la UI pide más señal.
 - La perfusión es un **ratio AC/DC relativo** de la señal cruda, útil para comparar dentro de una misma sesión. No es
   el índice de perfusión clínico de la pulsioximetría.
 - El simulador del jardín usa física plausible, no agronomía certificada (1 día ≈ 43 s), y limita las trazas de pH
   automáticas a una cada 4 horas simuladas para que el registro sea legible.
-- La «IA» del jardín son reglas priorizadas sobre bandas agronómicas; el siguiente paso es un modelo pequeño sobre
-  la serie histórica.
+- El «asesor» del jardín son reglas priorizadas sobre bandas agronómicas, no IA: por eso el copy dice «control
+  local» y «asesor local». El siguiente paso sí sería un modelo pequeño sobre la serie histórica.
 - La respiración se estima por arritmia sinusal respiratoria (RSA) y la perfusión es una relación AC/DC relativa: son
   señales útiles para comparar dentro de una misma sesión, no medidas clínicas.
 - El historial (10 lecturas por demo) y el estado de la sesión viven en `localStorage`; borrar datos del sitio los

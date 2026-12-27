@@ -15,7 +15,7 @@ export type PulsoCardData = {
   rmssd: number | null
   respiration: number | null
   perfusion: number
-  stress: number
+  activation: number
   /** Última ventana filtrada y normalizada, si hay señal. */
   wave?: number[] | null
 }
@@ -322,7 +322,7 @@ export async function renderCard(input: CardInput): Promise<Blob | null> {
       theme.accent,
       String(d.bpm),
       'ppm',
-      `frecuencia · estrés ${d.stress}/100`,
+      `frecuencia · activación ${d.activation}/100`,
       72,
       300,
     )
