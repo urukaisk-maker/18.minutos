@@ -1271,6 +1271,27 @@ button, input { font: inherit; color: inherit; }
 .saved-block b { font-size: 0.7rem; font-weight: 500; color: var(--accent); }
 .saved-block .tiny-btn { margin-left: auto; }
 
+.session-notice {
+  position: fixed;
+  right: 16px;
+  top: 70px;
+  z-index: 80;
+  width: min(360px, calc(100vw - 32px));
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 180, 107, 0.35);
+  background: linear-gradient(165deg, #141009, #0a0806 72%);
+  box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.9);
+  display: grid;
+  gap: 6px;
+}
+.session-notice .tiny { color: #ffb46b; text-transform: uppercase; letter-spacing: 0.1em; }
+.session-notice p { font-size: 0.78rem; line-height: 1.5; color: var(--ink-2); }
+.session-notice .btn { justify-self: start; margin-top: 2px; }
+@media (max-width: 760px) {
+  .session-notice { left: 12px; right: 12px; top: 64px; width: auto; }
+}
+
 .unstable {
   font-style: normal;
   font-size: 0.56rem;

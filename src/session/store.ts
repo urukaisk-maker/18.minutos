@@ -25,11 +25,13 @@ export type SessionState = {
 
 export const SESSION_SECONDS = 18 * 60
 export const SESSION_KEY = STORAGE_KEYS.session
+/** Aviso de caducidad: se escribe al detectarla y lo consume la UI una vez. */
+export const EXPIRED_KEY = '18m.session.expired'
 /** Sin gestos durante este tiempo, el reloj deja de contar (se muestra «en pausa»). */
 export const IDLE_MS = 5 * 60 * 1000
 /** Una sesión abandonada más de esto se reinicia al volver. */
 export const EXPIRE_MS = 12 * 60 * 60 * 1000
-const WRITE_EVERY_MS = 4000
+const WRITE_EVERY_MS = 15000
 const TOUCH_EVERY_MS = 500
 
 function empty(): SessionState {
@@ -52,6 +54,7 @@ function load(now = Date.now()): SessionState {
     const lastActivityAt = typeof parsed.lastActivityAt === 'number' ? parsed.lastActivityAt : startedAt
     if (now - lastActivityAt > EXPIRE_MS) {
       localStorage.removeItem(SESSION_KEY)
+      markExpired(now)
       return empty()
     }
     return {
@@ -70,7 +73,17 @@ let state: SessionState = load()
 let lastTick = Date.now()
 let lastWrite = 0
 let lastTouch = 0
+/** Demos en marcha: mientras haya una, no hace falta gesto para contar. */
+const activeDemos = new Set<SessionKind>()
 const listeners = new Set<() => void>()
+
+function markExpired(now: number) {
+  try {
+    localStorage.setItem(EXPIRED_KEY, String(now))
+  } catch {
+    /* almacenamiento bloqueado */
+  }
+}
 
 function write(force: boolean) {
   const now = Date.now()
@@ -124,20 +137,24 @@ export function heartbeat(now = Date.now()) {
   lastTick = now
   if (state.startedAt === null) return
 
-  if (now - state.lastActivityAt > EXPIRE_MS) {
+  const demoRunning = activeDemos.size > 0
+
+  if (!demoRunning && now - state.lastActivityAt > EXPIRE_MS) {
     lastTouch = now
+    markExpired(now)
     commit(empty(), true)
     return
   }
 
   const hidden = typeof document !== 'undefined' && document.visibilityState === 'hidden'
-  const idle = now - state.lastActivityAt > IDLE_MS
+  const idle = !demoRunning && now - state.lastActivityAt > IDLE_MS
   const done = state.activeMs >= SESSION_SECONDS * 1000
   if (hidden || idle || done || delta === 0) return
 
   commit({
     ...state,
     activeMs: Math.min(SESSION_SECONDS * 1000, state.activeMs + delta),
+    lastActivityAt: demoRunning ? now : state.lastActivityAt,
   })
 }
 
@@ -170,8 +187,45 @@ export function elapsedSeconds(): number {
   return Math.min(SESSION_SECONDS, Math.floor(state.activeMs / 1000))
 }
 
+/**
+ * Una demo en marcha es actividad real: la onda no se mira moviendo el ratón.
+ * No arranca la sesión por sí sola: el reloj empieza con un gesto explícito.
+ */
+export function setDemoActive(kind: SessionKind, active: boolean) {
+  if (active) {
+    activeDemos.add(kind)
+    touch()
+    return
+  }
+  activeDemos.delete(kind)
+}
+
+export function isDemoActive(): boolean {
+  return activeDemos.size > 0
+}
+
 export function isIdle(now = Date.now()): boolean {
-  return state.startedAt !== null && now - state.lastActivityAt > IDLE_MS
+  if (state.startedAt === null) return false
+  if (activeDemos.size > 0) return false
+  return now - state.lastActivityAt > IDLE_MS
+}
+
+/** Devuelve (y borra) el aviso de sesión caducada, si lo hubo. */
+export function takeExpiryNotice(): number | null {
+  let value: number | null = null
+  try {
+    const raw = localStorage.getItem(EXPIRED_KEY)
+    if (raw) value = Number(raw)
+  } catch {
+    value = null
+  }
+  if (value === null) return null
+  try {
+    localStorage.removeItem(EXPIRED_KEY)
+  } catch {
+    /* nada que borrar */
+  }
+  return value
 }
 
 /* ---------- almacenamiento genérico para historiales ---------- */

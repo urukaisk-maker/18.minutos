@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { loadJSON, saveJSON, startSession, trackEvent } from '../session/store'
+import { loadJSON, saveJSON, setDemoActive, startSession, trackEvent } from '../session/store'
 import { STORAGE_KEYS } from '../site'
 import { buildStats, detectPitch, spectralCentroid, voiceProfile, type VoiceStats } from './voice'
 
@@ -122,6 +122,13 @@ export default function VozLab() {
     }
     ctx.stroke()
   }
+
+  /* Grabar o procesar cuenta como actividad: el cronómetro no exige gestos. */
+  useEffect(() => {
+    const busy = phase === 'recording' || phase === 'processing'
+    setDemoActive('voz', busy)
+    return () => setDemoActive('voz', false)
+  }, [phase])
 
   const clearSaved = useCallback(() => {
     setSaved([])

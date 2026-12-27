@@ -59,7 +59,7 @@ capturas de la interfaz.
 npm install
 npm run dev     # http://localhost:5173
 npm run build   # dist/  (index.html + privacidad.html)
-npm test        # 25 comprobaciones: DSP (node:test) + cronómetro y capítulo (Vitest + jsdom)
+npm test        # 33 comprobaciones: DSP (node:test) + cronómetro y capítulo (Vitest + jsdom)
 npm run test:dsp  # solo la cadena de señal
 npm run test:ui   # solo el comportamiento del cronómetro y el montaje
 ```
@@ -89,10 +89,16 @@ proyecto.
 `src/session/store.ts` guarda el estado en `18m.session.v1` y `SessionTimer.tsx` lo pinta en la barra superior.
 
 - **Tiempo activo, no tiempo de reloj.** Un latido por segundo suma milésimas solo si la pestaña está visible y hay
-  gestos recientes. Sin gestos durante 5 minutos el reloj se detiene y la etiqueta pasa a «en pausa»; cualquier
-  scroll, clic o tecla lo reanuda. Una pestaña abierta toda la noche no regala minutos.
+  **actividad real**: gestos recientes *o* una demo en marcha (cámara encendida, grabación o jardín corriendo). Mirar
+  la onda sin tocar nada cuenta. Sin nada de eso durante 5 minutos el reloj se detiene y la etiqueta pasa a
+  «pausada»; cualquier scroll, clic o tecla lo reanuda. Una pestaña abierta toda la noche no regala minutos.
+- **No hay pausa manual**, a propósito: un único estado de pausa (por inactividad) evita confundir dos motivos
+  distintos con el mismo texto. El anuncio de lector de pantalla lo dice completo: «Sesión en pausa por inactividad».
 - **Caducidad a las 12 h.** Al cargar, o durante el propio latido, una sesión con más de 12 horas sin actividad se
-  reinicia. El lunes no heredas los 12 minutos del viernes.
+  reinicia. El lunes no heredas los 12 minutos del viernes, y el cronómetro avisa: «Tu sesión anterior se cerró por
+  inactividad» con un botón para descartar el aviso.
+- **Resumen exportable.** El modal descarga un `.txt` con fecha, tiempo activo, contadores e hitos alcanzados. Se
+  genera con un `Blob` en el navegador: sin servidor, sin cuenta.
 - **Reiniciar con confirmación.** El botón del resumen pide un segundo clic («Sí, empezar de cero») y no toca los
   historiales de pulso ni de voz.
 - **Accesibilidad.** El anillo es decorativo (`aria-hidden`); el tiempo vive en una región `role="timer"` con
@@ -110,7 +116,8 @@ El registro solo ocurre en producción (`import.meta.env.PROD`), así que `npm r
 interferencias. `privacidad.html` está en la lista de precache: el enlace del pie funciona sin conexión.
 
 En Vercel, `sw.js` se sirve con `Cache-Control: public, max-age=0, s-maxage=0, must-revalidate` para que el edge no
-sirva una versión vieja del worker. La cabecera `Service-Worker-Allowed: /` **no es necesaria** aquí (el worker ya
+sirva una versión vieja del worker, y `/assets/*` va con `max-age=31536000, immutable` (Vite ya les pone hash, así que
+un deploy no invalida el bundle ni rompe el offline). La cabecera `Service-Worker-Allowed: /` **no es necesaria** aquí (el worker ya
 vive en la raíz); se deja documentada porque sí hace falta si algún día se sirve desde `/assets/sw.js`. Los iconos
 maskable llevan el símbolo al 66 % del lienzo, dentro de la zona segura del 80 % que recorta Android.
 
@@ -193,7 +200,8 @@ Sitio estático de Vite. En Vercel: framework **Vite**, build `npm run build`, s
    en un navegador (o añadir un script de Playwright en CI).
 5. Sustituir la tarjeta promocional del autor si se prefiere otro mensaje.
 6. Actualizar a Vitest 4 (y Vite 6) para cerrar los avisos de dependencias de desarrollo (`tinypool`, `esbuild`);
-   producción ya está en 0 vulnerabilidades.
+   producción ya está en 0 vulnerabilidades. Revisado en diciembre de 2026: no bloquea, pero conviene no dejarlo
+   envejecer.
 
 ## Límites honestos
 

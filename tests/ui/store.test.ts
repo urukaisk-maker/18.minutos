@@ -126,3 +126,63 @@ describe('borrado único', () => {
     expect(Object.keys(localStorage).some((key) => key.startsWith('18m.'))).toBe(false)
   })
 })
+
+describe('actividad real', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    sessionStorage.clear()
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-12-27T10:00:00Z'))
+  })
+
+  afterEach(() => {
+    delete (document as unknown as { visibilityState?: string }).visibilityState
+    vi.useRealTimers()
+  })
+
+  it('no acumula con la pestaña oculta aunque el intervalo siga latiendo', async () => {
+    const store = await freshStore()
+    const t0 = Date.now()
+    store.startSession(t0)
+
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' })
+    for (let i = 1; i <= 5; i++) store.heartbeat(t0 + i * 1000)
+    expect(store.elapsedSeconds()).toBe(0)
+
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' })
+    store.heartbeat(t0 + 6000)
+    expect(store.elapsedSeconds()).toBe(1)
+  })
+
+  it('una demo en marcha cuenta como actividad, sin gestos', async () => {
+    const store = await freshStore()
+    const t0 = Date.now()
+    store.startSession(t0)
+    store.setDemoActive('pulso', true)
+
+    for (let i = 1; i <= 6 * 60; i++) store.heartbeat(t0 + i * 1000)
+    expect(store.elapsedSeconds()).toBe(360)
+    expect(store.isIdle(t0 + 360 * 1000)).toBe(false)
+
+    store.setDemoActive('pulso', false)
+    expect(store.isDemoActive()).toBe(false)
+    expect(store.isIdle(t0 + 360 * 1000)).toBe(false)
+
+    store.heartbeat(t0 + 13 * 60 * 1000)
+    expect(store.elapsedSeconds()).toBe(360)
+    expect(store.isIdle(t0 + 13 * 60 * 1000)).toBe(true)
+  })
+
+  it('deja aviso al caducar y lo consume una sola vez', async () => {
+    const store = await freshStore()
+    const t0 = Date.now()
+    store.startSession(t0)
+    store.trackEvent('pulso', t0 + 1000)
+    store.heartbeat(t0 + 13 * HOUR)
+
+    expect(store.getSession().startedAt).toBeNull()
+    const notice = store.takeExpiryNotice()
+    expect(notice).not.toBeNull()
+    expect(store.takeExpiryNotice()).toBeNull()
+  })
+})

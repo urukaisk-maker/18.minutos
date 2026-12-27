@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { startSession, trackEvent } from '../session/store'
+import { setDemoActive, startSession, trackEvent } from '../session/store'
 import { STORAGE_KEYS } from '../site'
 import Plant from './Plant'
 import {
@@ -36,6 +36,12 @@ export default function JardinLab() {
   const [note, setNote] = useState('')
   const stateRef = useRef(state)
   stateRef.current = state
+
+  /* Con el jardín corriendo hay simulación de verdad: el reloj no pide gestos. */
+  useEffect(() => {
+    setDemoActive('jardin', !state.paused)
+    return () => setDemoActive('jardin', false)
+  }, [state.paused])
   const saveRef = useRef(0)
 
   useEffect(() => {

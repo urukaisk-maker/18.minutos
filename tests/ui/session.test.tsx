@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import SessionTimer from '../../src/session/SessionTimer'
-import { getSession, resetSession } from '../../src/session/store'
+import { getSession, resetSession, trackEvent } from '../../src/session/store'
 
 function startButton() {
   return screen.getByRole('button', { name: /empezar la sesión de 18 minutos/i })
@@ -72,7 +72,7 @@ describe('cronómetro: comportamiento', () => {
       vi.advanceTimersByTime(30 * 60 * 1000)
     })
     expect(document.querySelector('.session-time')?.textContent).toBe('13:00')
-    expect(screen.getByText('en pausa')).toBeTruthy()
+    expect(screen.getByText('pausada')).toBeTruthy()
     expect(getSession().activeMs).toBe(300 * 1000)
   })
 
@@ -82,7 +82,7 @@ describe('cronómetro: comportamiento', () => {
     await act(async () => {
       vi.advanceTimersByTime(10 * 60 * 1000)
     })
-    expect(screen.getByText('en pausa')).toBeTruthy()
+    expect(screen.getByText('pausada')).toBeTruthy()
     expect(screen.getByText('13:00')).toBeTruthy()
 
     await act(async () => {
@@ -107,6 +107,52 @@ describe('cronómetro: comportamiento', () => {
     expect(screen.getByText('18:00')).toBeTruthy()
     expect(screen.getByText('empezar')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Reiniciar sesión' })).toBeNull()
+  })
+
+  it('avisa cuando la sesión anterior caducó por inactividad', () => {
+    localStorage.setItem('18m.session.expired', String(Date.now()))
+    render(<SessionTimer />)
+    expect(screen.getByText(/se cerró por inactividad/i)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /entendido/i }))
+    expect(screen.queryByText(/se cerró por inactividad/i)).toBeNull()
+    expect(localStorage.getItem('18m.session.expired')).toBeNull()
+  })
+
+  it('descarga un resumen con lo medido en la sesión', async () => {
+    const blobs: Blob[] = []
+    const createObjectURL = vi.fn((blob: Blob) => {
+      blobs.push(blob)
+      return 'blob:resumen'
+    })
+    Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: createObjectURL })
+    Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: vi.fn() })
+    const downloads: string[] = []
+    const originalClick = HTMLAnchorElement.prototype.click
+    HTMLAnchorElement.prototype.click = function () {
+      downloads.push(this.download)
+    }
+
+    try {
+      render(<SessionTimer />)
+      fireEvent.click(startButton())
+      await act(async () => {
+        trackEvent('pulso')
+        trackEvent('pulso')
+      })
+      fireEvent.click(screen.getByRole('button', { name: /abrir resumen/i }))
+      fireEvent.click(screen.getByRole('button', { name: /descargar resumen/i }))
+
+      expect(createObjectURL).toHaveBeenCalledTimes(1)
+      expect(blobs[0].size).toBeGreaterThan(0)
+      const text = await blobs[0].text()
+      expect(text).toContain('Mediciones de pulso: 2')
+      expect(text).toContain('Tiempo activo: 00:00 de 18:00')
+      expect(text).toContain('no han salido del dispositivo')
+      expect(downloads).toHaveLength(1)
+      expect(downloads[0]).toMatch(/^18minutos-sesion-\d{8}-\d{4}\.txt$/)
+    } finally {
+      HTMLAnchorElement.prototype.click = originalClick
+    }
   })
 
   it('el anillo es decorativo y el tiempo vive en una región timer', () => {

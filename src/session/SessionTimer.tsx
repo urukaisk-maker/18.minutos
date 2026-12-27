@@ -10,8 +10,10 @@ import {
   resetSession,
   startSession,
   subscribeSession,
+  takeExpiryNotice,
   touch,
 } from './store'
+import { buildSummaryText, formatClock, summaryFileName } from './summary'
 
 const MILESTONES = [
   { at: 4 * 60, text: 'Cuatro minutos: la señal ya debería estar limpia. Mira la calidad, no el número.' },
@@ -26,10 +28,17 @@ export default function SessionTimer() {
   const [now, setNow] = useState(() => Date.now())
   const [open, setOpen] = useState(false)
   const [confirmReset, setConfirmReset] = useState(false)
+  const [notice, setNotice] = useState<number | null>(null)
+
+  useEffect(() => {
+    setNotice(takeExpiryNotice())
+  }, [])
 
   useEffect(() => {
     const id = window.setInterval(() => {
       heartbeat()
+      const expired = takeExpiryNotice()
+      if (expired !== null) setNotice(expired)
       setNow(Date.now())
     }, 1000)
     return () => window.clearInterval(id)
@@ -59,17 +68,32 @@ export default function SessionTimer() {
 
   const mm = String(Math.floor(remaining / 60)).padStart(2, '0')
   const ss = String(remaining % 60).padStart(2, '0')
-  const elapsedLabel = `${String(Math.floor(elapsed / 60)).padStart(2, '0')}:${String(elapsed % 60).padStart(2, '0')}`
+  const elapsedLabel = formatClock(elapsed)
   const minutesLeft = Math.ceil(remaining / 60)
   const announce = done
     ? 'Sesión completa.'
     : idle
-      ? `Sesión en pausa. Faltan ${minutesLeft} minutos.`
+      ? `Sesión en pausa por inactividad. Faltan ${minutesLeft} minutos.`
       : started
         ? `Faltan ${minutesLeft} minutos.`
         : 'Sesión de 18 minutos sin empezar.'
 
-  const stateLabel = !started ? 'empezar' : done ? 'hecho' : idle ? 'en pausa' : 'quedan'
+  const stateLabel = !started ? 'empezar' : done ? 'hecho' : idle ? 'pausada' : 'quedan'
+
+  const downloadSummary = () => {
+    const stamp = new Date()
+    const text = buildSummaryText(session, elapsed, MILESTONES, stamp)
+    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = summaryFileName(stamp)
+    link.rel = 'noopener'
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    window.setTimeout(() => URL.revokeObjectURL(url), 2000)
+  }
 
   return (
     <>
@@ -85,12 +109,17 @@ export default function SessionTimer() {
           setConfirmReset(false)
           setOpen(true)
         }}
+        title={
+          idle ? 'Sin actividad desde hace cinco minutos: mueve el ratón o toca para reanudar' : undefined
+        }
         aria-label={
           !started
             ? 'Empezar la sesión de 18 minutos'
             : done
               ? 'Sesión de 18 minutos completada. Abrir resumen.'
-              : `Sesión de 18 minutos, quedan ${minutesLeft} minutos. Abrir resumen.`
+              : idle
+                ? `Sesión en pausa por inactividad, faltan ${minutesLeft} minutos. Abrir resumen.`
+                : `Sesión de 18 minutos, quedan ${minutesLeft} minutos. Abrir resumen.`
         }
       >
         <svg viewBox="0 0 36 36" className="session-ring" aria-hidden="true">
@@ -121,6 +150,19 @@ export default function SessionTimer() {
       <span className="sr-only" aria-live="polite">
         {milestone ? milestone.text : ''}
       </span>
+
+      {notice !== null && (
+        <aside className="session-notice" role="status">
+          <span className="mono tiny">sesión caducada</span>
+          <p>
+            Tu sesión anterior se cerró por inactividad (más de 12 h). Empezamos de cero; tus mediciones guardadas
+            siguen ahí.
+          </p>
+          <button className="btn tiny-btn ghost" onClick={() => setNotice(null)}>
+            Entendido
+          </button>
+        </aside>
+      )}
 
       <Modal
         open={open}
@@ -199,6 +241,9 @@ export default function SessionTimer() {
               <button className="btn" onClick={() => setConfirmReset(true)}>
                 Reiniciar sesión
               </button>
+              <button className="btn ghost" onClick={downloadSummary}>
+                Descargar resumen .txt
+              </button>
               <button className="btn is-on" onClick={() => setOpen(false)}>
                 Seguir
               </button>
@@ -208,7 +253,7 @@ export default function SessionTimer() {
         <p className="modal-note">
           {confirmReset
             ? 'Reiniciar vacía el reloj y los contadores de esta sesión. Tus mediciones guardadas no se tocan.'
-            : 'El cronómetro suma tiempo activo: si dejas la pestaña o pasan cinco minutos sin gestos, se detiene. Una sesión abandonada caduca a las 12 h.'}
+            : 'El cronómetro suma tiempo activo: cuenta mientras haya gestos o una demo en marcha, y se pausa tras cinco minutos sin nada. Una sesión abandonada caduca a las 12 h.'}
         </p>
       </Modal>
     </>

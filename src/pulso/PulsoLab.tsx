@@ -13,7 +13,7 @@ import {
   type RawSample,
   type RespirationEstimate,
 } from './ppg'
-import { loadJSON, saveJSON, startSession, trackEvent } from '../session/store'
+import { loadJSON, saveJSON, setDemoActive, startSession, trackEvent } from '../session/store'
 import { STORAGE_KEYS } from '../site'
 
 type Mode = 'idle' | 'camera' | 'sim'
@@ -90,6 +90,12 @@ export default function PulsoLab() {
   useEffect(() => {
     moodRef.current = mood
   }, [mood])
+
+  /* Cámara o demo en marcha: actividad real aunque no haya gestos. */
+  useEffect(() => {
+    setDemoActive('pulso', mode !== 'idle')
+    return () => setDemoActive('pulso', false)
+  }, [mode])
 
   const persist = useCallback((r: Reading) => {
     const entry: SavedReading = {
