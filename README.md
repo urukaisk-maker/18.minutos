@@ -308,6 +308,13 @@ public/manifest.webmanifest  manifest instalable
 vitest.config.ts       entorno jsdom para tests/ui
 ```
 
+## Verificar el despliegue
+
+`docs/verificacion-manual.md` es la pasada manual, en orden: la trampa de las *deployment URLs* congeladas, los
+ajustes de Vercel (Git, Deployment Protection, redeploy), un fragmento de consola que dice en tres segundos si el
+alias sirve `master`, el recorrido por demos y una tabla de síntoma → causa. Si algo no aparece en producción,
+empieza por ahí: casi siempre es un build viejo, no un bug.
+
 ## Desplegar
 
 Sitio estático de Vite. En Vercel: framework **Vite**, build `npm run build`, salida `dist`. `vercel.json` añade:
