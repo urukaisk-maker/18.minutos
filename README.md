@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="public/img/hero.jpg" alt="Macro de un dedo sobre la cámara de un móvil: la luz roja del pulso y una onda verde recorren la oscuridad" width="340" />
+  <img src="https://raw.githubusercontent.com/urukaisk-maker/18.minutos/master/public/img/hero.jpg" alt="Macro de un dedo sobre la cámara de un móvil: la luz roja del pulso y una onda verde recorren la oscuridad" width="340" />
 </p>
 
 <h1 align="center">18.minutos · 03 — Híbridos bio-digitales</h1>
