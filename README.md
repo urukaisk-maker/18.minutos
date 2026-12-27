@@ -5,7 +5,7 @@ Sin backend, sin cuentas, sin cookies y sin telemetría: la cámara, el micrófo
 en la pestaña.
 
 Hecho por **[Urukais Klick](https://urukais.com)** — Manuel Casimiro Carrasco, desarrollador web en **Reus**
-(Baix Camp, Tarragona).
+(Baix Camp, Tarragona). Publicado en **<https://18minutos.urukais.com>**.
 
 | Sección | Qué hace en esta página | Qué falta para el mundo físico |
 | --- | --- | --- |
@@ -24,20 +24,35 @@ npm run build   # dist/  (index.html + privacidad.html)
 La cámara y el micrófono requieren `https://` o `localhost`. En una vista previa embebida puede hacer falta abrir
 la página en una pestaña nueva para conceder permisos.
 
-## Identidad y marca
+## Identidad, dominio y marca
 
 - Autoría: **Urukais Klick**, Manuel Casimiro Carrasco, Reus (Tarragona).
+- Dominio canónico: **https://18minutos.urukais.com** en `canonical`, `og:url`, `og:image`,
+  `twitter:image`, `robots.txt` y `sitemap.xml`.
 - `src/site.ts` concentra nombre, ciudad, enlaces, año y claves de almacenamiento.
 - `index.html` incluye JSON-LD (`Person`, `ProfessionalService`, `WebPage`), Open Graph y Twitter Card.
 - `public/og.png` (1200×630) es la imagen social, compuesta sobre arte generado con IA.
 
+### Configurar el dominio
+
+1. En Vercel, proyecto → *Settings → Domains*: añadir `18minutos.urukais.com`.
+2. En OVH, zona DNS de `urukais.com`: `CNAME 18minutos → cname.vercel-dns.com`.
+3. El certificado lo emite Vercel al detectar el CNAME. Canonical y OG ya apuntan ahí.
+
+Nota: este repo **no** lleva archivo `CNAME` (eso es de GitHub Pages); en Vercel el dominio se configura en el
+proyecto.
+
 ## Privacidad
 
-- **No hay cookies**, ni analítica, ni publicidad, ni formularios.
+- **No hay cookies**, ni analítica, ni publicidad, ni formularios, ni cuentas.
 - Barra de aviso (`src/ui/Privacy.tsx`) que explica qué se guarda en el navegador, con botón para borrarlo.
 - `privacidad.html`: aviso legal, privacidad, cookies y licencias, enlazado desde el pie.
-- Se declara el único tercero con efecto real: Google Fonts (recibe la IP al servir las tipografías). Auto-alojarlas
-  es la siguiente tarea.
+- Aviso legal en **versión simplificada** (LSSI 34/2002, servicio sin actividad económica): titular, ubicación
+  (Reus, Tarragona, España), correo de contacto y declaración explícita de que no hay venta, publicidad ni
+  patrocinio. Sin NIF ni domicilio completo publicados.
+- La cámara y el micrófono **solo** se piden al pulsar un botón; no hay `getUserMedia` en la carga de la página.
+- Se declaran los terceros con efecto real: Vercel (hosting y logs) y Google Fonts (recibe la IP). Auto-alojar las
+  tipografías es la siguiente tarea.
 
 ## Modales
 
@@ -76,14 +91,25 @@ docs/prompts.md        prompts de las imágenes y montaje del OG
 
 ## Desplegar
 
-Sitio estático de Vite. En Vercel: framework **Vite**, build `npm run build`, salida `dist` (también en
-`vercel.json`, que añade `Permissions-Policy` para cámara y micrófono).
+Sitio estático de Vite. En Vercel: framework **Vite**, build `npm run build`, salida `dist`. `vercel.json` añade:
 
-## Pendiente antes de considerarlo «publicado»
+- `Strict-Transport-Security`, `X-Content-Type-Options`, `Referrer-Policy`.
+- `Permissions-Policy: camera=(self), microphone=(self), geolocation=(), payment=(), usb=()`.
+- `Content-Security-Policy` con `default-src 'self'`, Google Fonts permitido en `style-src`/`font-src`,
+  `media-src blob:` para la reproducción de la grabación de voz, `object-src 'none'` y `frame-ancestors 'self'`
+  para que nadie embeba las demos con cámara ajena.
+- `script-src` incluye `'unsafe-inline'` porque el JSON-LD y el arranque de Vite son `<script>` inline; no hay
+  scripts de terceros.
+- Caché de una semana para `/img/*` y `/og.png`.
 
-1. Completar en `privacidad.html` los datos fiscales marcados en ámbar (`NIF`, dirección completa, correo).
-2. Confirmar el dominio final: ahora todo apunta a `https://18-minutos.vercel.app` en `index.html`,
-   `privacidad.html`, `robots.txt` y `sitemap.xml`.
+`frame-ancestors 'self'` impide embeber la web en otros dominios. Si algún día quieres incrustar las demos en
+`urukais.com`, cambia esa directiva por `frame-ancestors 'self' https://urukais.com`.
+
+## Pendiente
+
+1. Añadir el dominio en Vercel y el `CNAME` en OVH (pasos arriba). Hasta entonces producción responde en el
+   dominio del proyecto, aunque el canonical ya apunte al definitivo.
+2. Confirmar que `contacto@urukais.com` existe y responde; si no, cambiarlo en `privacidad.html`.
 3. Auto-alojar las tipografías para eliminar la petición a Google Fonts.
 4. Sustituir la tarjeta promocional del autor si se prefiere otro mensaje.
 

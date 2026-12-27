@@ -4,7 +4,7 @@ export const SITE = {
   chapter: '03',
   chapterTitle: 'Híbridos bio-digitales',
   brand: '18.minutos',
-  url: 'https://18-minutos.vercel.app',
+  url: 'https://18minutos.urukais.com',
   year: 2026,
   author: {
     displayName: 'Urukais Klick',

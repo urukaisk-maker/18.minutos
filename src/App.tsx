@@ -322,6 +322,7 @@ export default function App() {
             'La salud cae con la desviación acumulada; el crecimiento es proporcional a la salud. La etapa se deduce del crecimiento.',
             'El asesor es deliberadamente simple: reglas priorizadas sobre bandas agronómicas. En producción, un modelo pequeño sobre la serie histórica.',
             'El diario se guarda en localStorage y se exporta a CSV. El siguiente paso físico: ESP32 + sonda de pH analógica + sensor EC.',
+            'El piloto automático corrige el pH en la banda 5,75–6,25 y deja una única traza cada 4 horas simuladas: es una decisión de diseño para que el registro sea legible, no un límite del modelo.',
             'Simulación honesta: 1 día ≈ 43 segundos. La física es plausible, no agronomía certificada.',
           ]}
         >
