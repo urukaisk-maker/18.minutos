@@ -85,8 +85,8 @@ export function PrivacyDialog({ onClose }: { onClose: () => void }) {
           servidor web.
         </li>
         <li>
-          <strong>Google Fonts</strong> sirve las tipografías: tu navegador pide los archivos a Google, que ve tu IP.
-          Auto-alojarlas es la siguiente tarea pendiente.
+          <strong>Tipografías</strong> auto-alojadas en <code>/fonts</code>: el navegador las pide a este mismo
+          dominio, así que Google ya no ve tu IP. Son Instrument Serif, Inter y JetBrains Mono (OFL 1.1).
         </li>
       </ul>
 
