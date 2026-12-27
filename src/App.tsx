@@ -1,5 +1,8 @@
 import { Suspense, lazy, useEffect, useRef, useState, type ReactNode } from 'react'
 import SessionTimer from './session/SessionTimer'
+import Glossary from './content/Glossary'
+import References from './content/References'
+import { PROJECT_EXTRA } from './content/projectExtra'
 import Modal from './ui/Modal'
 import { PrivacyBar, PrivacyDialog } from './ui/Privacy'
 import { COVERS, PRIVACY_VERSION, SITE, STORAGE_KEYS } from './site'
@@ -43,6 +46,7 @@ type ProjectProps = {
 }
 
 function Project({ id, index, title, accent, tagline, why, start, plan, notes, cover, children }: ProjectProps) {
+  const extra = PROJECT_EXTRA[id]
   return (
     <section id={id} className={`project ${accent}`} data-reveal>
       <header className="project-head">
@@ -50,6 +54,17 @@ function Project({ id, index, title, accent, tagline, why, start, plan, notes, c
         <div className="project-title">
           <h2>{title}</h2>
           <p className="tagline">{tagline}</p>
+          {extra && (
+            <p className="terms mono tiny">
+              glosario:{' '}
+              {extra.terms.map((term, i) => (
+                <span key={term.id}>
+                  <a href={`#glosario-${term.id}`}>{term.label}</a>
+                  {i < extra.terms.length - 1 ? ' · ' : ''}
+                </span>
+              ))}
+            </p>
+          )}
         </div>
         <div className="project-meta">
           <div className="meta-block">
@@ -94,6 +109,27 @@ function Project({ id, index, title, accent, tagline, why, start, plan, notes, c
           </ul>
         </details>
       </div>
+
+      {extra && (
+        <div className="reality-grid">
+          <div className="reality-block">
+            <h3 className="mono tiny">qué no funciona</h3>
+            <ul>
+              {extra.limits.map((limit) => (
+                <li key={limit}>{limit}</li>
+              ))}
+            </ul>
+          </div>
+          <div className="reality-block">
+            <h3 className="mono tiny">cómo continuar</h3>
+            <ul>
+              {extra.next.map((step) => (
+                <li key={step}>{step}</li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
     </section>
   )
 }
@@ -401,6 +437,9 @@ export default function App() {
             <span>04 · infraestructuras afectivas</span>
           </div>
         </section>
+
+        <Glossary />
+        <References />
       </main>
 
       <footer className="footer">
@@ -425,6 +464,12 @@ export default function App() {
             <button className="btn small ghost" onClick={openPrivacy}>
               Privacidad y datos
             </button>
+            <a className="btn small ghost" href="#glosario">
+              Glosario
+            </a>
+            <a className="btn small ghost" href="#referencias">
+              Referencias
+            </a>
             <a className="btn small ghost" href="/privacidad.html">
               Aviso legal
             </a>

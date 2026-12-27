@@ -60,7 +60,7 @@ capturas de la interfaz.
 npm install
 npm run dev     # http://localhost:5173
 npm run build   # dist/  (index.html + privacidad.html)
-npm test        # 62 comprobaciones: DSP (node:test) + cronómetro, capítulo, worker, tarjetas y voz (Vitest + jsdom)
+npm test        # 58 comprobaciones: DSP (node:test) + cronómetro, capítulo, worker, tarjetas, voz y anexos (Vitest + jsdom)
 npm run test:dsp  # solo la cadena de señal
 npm run test:ui   # solo el comportamiento del cronómetro y el montaje
 ```
@@ -158,6 +158,25 @@ pulso, el histograma de tono en voz, el día y las barras de salud/crecimiento e
   `aria-live="polite"` que anuncia los minutos restantes y los hitos, y las animaciones se apagan con
   `prefers-reduced-motion`.
 
+## Anexos editoriales
+
+Al final del capítulo hay dos anexos y, en cada demo, dos listas que evitan prometer de más.
+
+- **Glosario** (`#glosario`, 13 términos): PPG, rPPG, SQI, HRV, RMSSD, RSA, perfusión, FFT, YIN, F0, centroide
+  espectral, EC y pH. Cada uno es un `<details>` con una frase, sin fórmulas. Los términos enlazados desde la
+  cabecera de cada demo apuntan a `#glosario-<id>`; al llegar por el ancla el término se abre solo y el
+  `scroll-margin-top` lo deja por debajo de la cabecera fija.
+- **Referencias** (`#referencias`): 13 trabajos agrupados por demo, con DOI o repositorio. Los enlaces abren en
+  pestaña nueva con `rel="noopener noreferrer"`. Tres van sin enlace a propósito (YIN 2002, X-Vectors 2018 y
+  Resh 2012): prefiero citarlos sin URL antes que inventar un identificador.
+- **Qué no funciona / Cómo continuar**: en cada proyecto, cuatro límites reales y tres pasos siguientes
+  (`src/content/projectExtra.ts`). El texto de los límites está escrito contra lo que hace el código, no contra
+  lo que molaría que hiciera.
+
+Los tests de `tests/ui/content.test.tsx` fijan el contrato: 13 términos con ids únicos, todos los enlaces del
+glosario resuelven, las referencias se agrupan por demo y todos los enlaces externos son `_blank` +
+`noopener noreferrer`.
+
 ## Instalable y sin conexión
 
 `public/manifest.webmanifest` declara la app (nombre, iconos de 192/512 y una variante *maskable*, atajos a
@@ -219,6 +238,9 @@ src/
   pulso/ppg.worker.ts  worker del análisis (start/stop)
   share/card.ts        tarjetas PNG 1200×630 (pulso, voz, jardín)
   share/ShareCard.tsx  botón, previsualización con alt y descarga/compartir
+  content/Glossary.tsx     anexo de glosario (13 términos desplegables)
+  content/References.tsx   anexo de referencias por demo
+  content/projectExtra.ts  límites y siguientes pasos de cada proyecto
   session/SessionHint.tsx  aviso «esta medición no está en ninguna sesión»
   voz/speech.ts        parámetros de síntesis, guion del diario y voz en español
   jardin/GardenVoice.tsx   «leer con mi voz aproximada»
@@ -230,7 +252,7 @@ public/img/            imágenes del capítulo
 public/og.png          imagen social 1200×630
 docs/prompts.md        prompts de las imágenes y montaje del OG
 tests/ppg.test.ts      comprobaciones de la cadena de señal con señales sintéticas
-tests/ui/              Vitest + testing-library: cronómetro, caducidad, borrado y montaje
+tests/ui/              Vitest + testing-library: cronómetro, caducidad, borrado, worker, tarjetas, voz y anexos
 public/sw.js           service worker (precache del armazón, offline)
 public/manifest.webmanifest  manifest instalable
 vitest.config.ts       entorno jsdom para tests/ui
