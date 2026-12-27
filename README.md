@@ -60,7 +60,7 @@ capturas de la interfaz.
 npm install
 npm run dev     # http://localhost:5173
 npm run build   # dist/  (index.html + privacidad.html)
-npm test        # 75 comprobaciones: DSP (node:test) + cronómetro, capítulo, worker, tarjetas, voz, anexos y copy (Vitest + jsdom)
+npm test        # 80 comprobaciones: DSP (node:test) + cronómetro, capítulo, worker, tarjetas, voz, anexos, copy y tipografías (Vitest + jsdom)
 npm run test:dsp  # solo la cadena de señal
 npm run test:ui   # solo el comportamiento del cronómetro y el montaje
 ```
@@ -201,7 +201,8 @@ glosario resuelven, las referencias se agrupan por demo y todos los enlaces exte
 `public/manifest.webmanifest` declara la app (nombre, iconos de 192/512 y una variante *maskable*, atajos a
 `#pulso`, `#voz` y `#jardin`). `public/sw.js` guarda el armazón del capítulo en la primera visita: las navegaciones
 van a red con la caché como respaldo y los recursos con hash se sirven desde caché. Al cambiar `VERSION` en el
-service worker se purgan las cachés anteriores.
+service worker se purgan las cachés anteriores. El armazón incluye las cuatro tipografías auto-alojadas, así que
+sin conexión el capítulo se lee con su tipografía real y no con la del sistema.
 
 El registro solo ocurre en producción (`import.meta.env.PROD`), así que `npm run dev` recarga módulos sin
 interferencias. `privacidad.html` está en la lista de precache: el enlace del pie funciona sin conexión.
@@ -212,6 +213,33 @@ un deploy no invalida el bundle ni rompe el offline). La cabecera `Service-Worke
 vive en la raíz); se deja documentada porque sí hace falta si algún día se sirve desde `/assets/sw.js`. Los iconos
 maskable llevan el símbolo al 66 % del lienzo, dentro de la zona segura del 80 % que recorta Android.
 
+## Tipografías
+
+Se sirven desde el propio dominio, sin CDN ni peticiones a terceros. Los cuatro `.woff2` viven en `public/fonts`
+(subset **latin**, que cubre el español entero: á é í ó ú ñ ü ¿ ¡ « » ·) y pesan **132 kB** en total:
+
+| Familia | Archivo | Peso |
+| --- | --- | --- |
+| Instrument Serif 400 | `instrument-serif-latin-400-normal.woff2` | 20 kB |
+| Instrument Serif 400 itálica | `instrument-serif-latin-400-italic.woff2` | 21 kB |
+| Inter variable (100–900) | `inter-latin-wght-normal.woff2` | 49 kB |
+| JetBrains Mono variable (100–800) | `jetbrains-mono-latin-wght-normal.woff2` | 39 kB |
+
+- `@font-face` en `src/styles.css` con `font-display: swap`, `unicode-range` copiado del subset de Fontsource (así el
+  navegador decide glifo a glifo igual que antes) y `format('woff2')`. Las variables cubren todos los pesos que usa
+  el CSS con un solo archivo por familia.
+- `index.html` precarga **los dos cortes del titular** (Instrument Serif normal e itálica), que es el LCP de la
+  portada. Inter y JetBrains Mono esperan: son texto de apoyo.
+- Los glifos que no están en el subset (flechas ↗ →, ≈, ×) caen a la fuente del sistema, exactamente igual que
+  cuando se pedían a Google.
+- Licencia: SIL Open Font License 1.1, con el texto y los titulares de las tres familias en
+  [`public/fonts/OFL.txt`](public/fonts/OFL.txt).
+- **Actualizar**: `npm pack @fontsource-variable/inter @fontsource-variable/jetbrains-mono @fontsource/instrument-serif`,
+  copiar los `*-latin-*.woff2` a `public/fonts` y repetir sus `unicode-range` en `src/styles.css`. No hay dependencia
+  de Fontsource en `package.json` a propósito: son cuatro archivos estáticos, no un paquete que ejecutar.
+- Guardia: `tests/ui/fonts.test.ts` falla si vuelve un `<link>` a Google Fonts, si la CSP permite un origen externo
+  de fuentes, si un `@font-face` apunta a un archivo que no existe o si sobra un `.woff2` sin usar.
+
 ## Privacidad
 
 - **No hay cookies**, ni analítica, ni publicidad, ni formularios, ni cuentas.
@@ -221,8 +249,8 @@ maskable llevan el símbolo al 66 % del lienzo, dentro de la zona segura del 80 
   (Reus, Tarragona, España), correo de contacto y declaración explícita de que no hay venta, publicidad ni
   patrocinio. Sin NIF ni domicilio completo publicados.
 - La cámara y el micrófono **solo** se piden al pulsar un botón; no hay `getUserMedia` en la carga de la página.
-- Terceros declarados: Vercel (hosting y logs) y Google Fonts (recibe la IP). Auto-alojar las tipografías es la
-  siguiente tarea.
+- **Tercero declarado: solo Vercel** (hosting y logs). Las tipografías se sirven desde `/fonts`, así que Google ya no
+  recibe ninguna petición: desaparecen `fonts.googleapis.com` y `fonts.gstatic.com`.
 
 ## Modales
 
@@ -237,7 +265,8 @@ maskable llevan el símbolo al 66 % del lienzo, dentro de la zona segura del 80 
 
 - Código: **MIT** ([`LICENSE`](LICENSE)).
 - Textos e imágenes: **CC BY-NC-SA 4.0** ([`CONTENT-LICENSE.md`](CONTENT-LICENSE.md)).
-- Tipografías: SIL Open Font License (Instrument Serif, Inter, JetBrains Mono).
+- Tipografías: SIL Open Font License 1.1 (Instrument Serif, Inter, JetBrains Mono), con los archivos y el texto
+  completo en [`public/fonts/OFL.txt`](public/fonts/OFL.txt).
 - Imágenes generadas con IA; prompts en [`docs/prompts.md`](docs/prompts.md).
 
 ## Estructura
@@ -267,11 +296,13 @@ src/
   session/SessionTimer.tsx  cronómetro circular, hitos, resumen y reinicio confirmado
   voz/voice.ts         YIN, centroide espectral, perfil exportable
   jardin/sim.ts        modelo de estados, asesor por reglas, diario
+public/fonts/          .woff2 auto-alojados (subset latin) + OFL.txt
 public/img/            imágenes del capítulo
 public/og.png          imagen social 1200×630
 docs/prompts.md        prompts de las imágenes y montaje del OG
 tests/ppg.test.ts      comprobaciones de la cadena de señal con señales sintéticas
-tests/ui/              Vitest + testing-library: cronómetro, caducidad, borrado, worker, tarjetas, voz y anexos
+tests/ui/              Vitest + testing-library: cronómetro, caducidad, borrado, worker, tarjetas, voz, anexos,
+                       copy y tipografías
 public/sw.js           service worker (precache del armazón, offline)
 public/manifest.webmanifest  manifest instalable
 vitest.config.ts       entorno jsdom para tests/ui
@@ -283,11 +314,12 @@ Sitio estático de Vite. En Vercel: framework **Vite**, build `npm run build`, s
 
 - `Strict-Transport-Security`, `X-Content-Type-Options`, `Referrer-Policy`.
 - `Permissions-Policy: camera=(self), microphone=(self), geolocation=(), payment=(), usb=()`.
-- `Content-Security-Policy` con `default-src 'self'`, Google Fonts permitido en `style-src`/`font-src`,
-  `media-src blob:` para la reproducción de la grabación de voz, `object-src 'none'` y `frame-ancestors 'self'`.
+- `Content-Security-Policy` cerrada a `'self'`: `font-src 'self'` (tipografías auto-alojadas), `style-src 'self'
+  'unsafe-inline'`, `media-src blob:` para la reproducción de la grabación de voz, `object-src 'none'` y
+  `frame-ancestors 'self'`. No queda ningún origen externo permitido.
 - `script-src` incluye `'unsafe-inline'` porque el JSON-LD y el arranque de Vite son `<script>` inline; no hay
   scripts de terceros.
-- Caché de una semana para `/img/*` y `/og.png`.
+- Caché de una semana para `/img/*`, `/fonts/*` y `/og.png`.
 
 `frame-ancestors 'self'` impide embeber la web en otros dominios. Si algún día quieres incrustar las demos en
 `urukais.com`, cambia esa directiva por `frame-ancestors 'self' https://urukais.com`.
@@ -297,11 +329,10 @@ Sitio estático de Vite. En Vercel: framework **Vite**, build `npm run build`, s
 1. Añadir el dominio en Vercel y el `CNAME` en OVH (pasos arriba). Hasta entonces producción responde en el
    dominio del proyecto, aunque el canonical ya apunte al definitivo.
 2. Confirmar que `contacto@urukais.com` existe y responde; si no, cambiarlo en `privacidad.html`.
-3. Auto-alojar las tipografías para eliminar la petición a Google Fonts.
-4. Capturas reales de la interfaz: este README usa las imágenes del capítulo. Para screenshots hay que capturarlas
+3. Capturas reales de la interfaz: este README usa las imágenes del capítulo. Para screenshots hay que capturarlas
    en un navegador (o añadir un script de Playwright en CI).
-5. Sustituir la tarjeta promocional del autor si se prefiere otro mensaje.
-6. Actualizar a Vitest 4 (y Vite 6) para cerrar los avisos de dependencias de desarrollo (`tinypool`, `esbuild`);
+4. Sustituir la tarjeta promocional del autor si se prefiere otro mensaje.
+5. Actualizar a Vitest 4 (y Vite 6) para cerrar los avisos de dependencias de desarrollo (`tinypool`, `esbuild`);
    producción ya está en 0 vulnerabilidades. Revisado en diciembre de 2026: no bloquea, pero conviene no dejarlo
    envejecer.
 

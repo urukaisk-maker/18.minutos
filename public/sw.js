@@ -6,13 +6,13 @@
  *  - Navegaciones: red primero, caché como respaldo (así una versión nueva
  *    aparece en cuanto hay conexión, y sin ella se sirve la última copia).
  *  - Resto de peticiones del mismo origen: caché primero, y se guarda lo que
- *    falte (JS y CSS con hash, imágenes, tipografías locales).
+ *    falte (JS y CSS con hash, imágenes).
  *
  * No hay analítica, ni terceros, ni colas de sincronización: nada sale del
  * navegador. Al cambiar VERSION se limpian las cachés antiguas.
  */
 
-const VERSION = '18m-v5'
+const VERSION = '18m-v6'
 const SHELL = `${VERSION}-shell`
 const RUNTIME = `${VERSION}-runtime`
 
@@ -26,6 +26,12 @@ const SHELL_ASSETS = [
   '/icon-512.png',
   '/icon-maskable.png',
   '/apple-touch-icon.png',
+  /* Tipografías auto-alojadas: sin ellas el capítulo se lee con la fuente del
+     sistema, pero se ve distinto. 132 kB a cambio de que el offline sea fiel. */
+  '/fonts/instrument-serif-latin-400-normal.woff2',
+  '/fonts/instrument-serif-latin-400-italic.woff2',
+  '/fonts/inter-latin-wght-normal.woff2',
+  '/fonts/jetbrains-mono-latin-wght-normal.woff2',
 ]
 
 self.addEventListener('install', (event) => {
