@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import SessionHint from '../session/SessionHint'
 import ShareCard from '../share/ShareCard'
 import { loadJSON, saveJSON, setDemoActive, trackEvent } from '../session/store'
 import { STORAGE_KEYS } from '../site'
@@ -349,6 +350,8 @@ export default function VozLab() {
           </div>
 
           <canvas ref={canvasRef} className="voice-wave" aria-hidden="true" />
+
+          <SessionHint active={phase === 'recording' || (phase === 'review' && stats !== null)} />
 
           <div className="voice-controls">
             <button className={`btn ${playing ? 'is-on' : ''}`} onClick={playMine} disabled={!audioUrl}>

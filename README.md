@@ -60,7 +60,7 @@ capturas de la interfaz.
 npm install
 npm run dev     # http://localhost:5173
 npm run build   # dist/  (index.html + privacidad.html)
-npm test        # 49 comprobaciones: DSP (node:test) + cronómetro, capítulo, worker y tarjetas (Vitest + jsdom)
+npm test        # 62 comprobaciones: DSP (node:test) + cronómetro, capítulo, worker, tarjetas y voz (Vitest + jsdom)
 npm run test:dsp  # solo la cadena de señal
 npm run test:ui   # solo el comportamiento del cronómetro y el montaje
 ```
@@ -99,6 +99,26 @@ principal y `src/pulso/ppg.worker.ts`. El cliente (`src/pulso/ppgClient.ts`):
 El test de paridad compara la salida del worker y la síncrona con `toEqual` (no «similar») para señal en calma y en
 actividad; el worker va en su propio chunk (`ppg.worker-*.js`, ~5,5 kB) y el hilo principal no dibuja en
 `OffscreenCanvas`: el canvas sigue donde estaba, a propósito.
+
+## «Voz lee el Jardín»
+
+El diario del Jardín tiene un botón que lee las últimas 4 entradas con la **voz aproximada del navegador**, ajustada
+al último perfil de 3.2 Voz (`18m.voz.v1`): `rate = cadencia/140` y `pitch` mapeando 70–350 Hz a 0,5–2, ambos
+recortados a rango. No es un clon: el texto del `title` lo dice.
+
+- `speechSynthesis.cancel()` antes de `speak()`: dos pulsaciones no se encolan.
+- `voiceschanged`: Chrome devuelve `getVoices() === []` la primera vez; sin voces el botón no se renderiza.
+- Voz preferente en español (`lang.startsWith('es')`), si no la del sistema.
+- Deshabilitado con motivo si no hay perfil («Graba tu voz primero en 3.2 Voz») o si el diario está vacío.
+- Se cancela al desmontar el jardín: no sigue hablando si te vas.
+- `entry.onend`/`onerror` devuelven el botón a «Leer con mi voz».
+
+## Aviso de «medición sin sesión»
+
+Como la sesión solo se abre con el botón Empezar (decisión consciente), cada demo muestra un aviso contextual
+cuando hay una medición en marcha y no hay sesión (en el Jardín, cuando el diario ya tiene entradas; no al cargar): «Esta medición no está en ninguna sesión», con **Empezar
+sesión** y una × para descartarlo. No arranca nada por su cuenta; solo informa. El descarte vive en memoria
+(`src/session/hint.ts`): se respeta mientras navegas y reaparece al recargar.
 
 ## Tarjetas PNG
 
@@ -199,6 +219,9 @@ src/
   pulso/ppg.worker.ts  worker del análisis (start/stop)
   share/card.ts        tarjetas PNG 1200×630 (pulso, voz, jardín)
   share/ShareCard.tsx  botón, previsualización con alt y descarga/compartir
+  session/SessionHint.tsx  aviso «esta medición no está en ninguna sesión»
+  voz/speech.ts        parámetros de síntesis, guion del diario y voz en español
+  jardin/GardenVoice.tsx   «leer con mi voz aproximada»
   session/store.ts     tiempo activo, caducidad a 12 h y persistencia de la sesión
   session/SessionTimer.tsx  cronómetro circular, hitos, resumen y reinicio confirmado
   voz/voice.ts         YIN, centroide espectral, perfil exportable
@@ -258,6 +281,8 @@ Sitio estático de Vite. En Vercel: framework **Vite**, build `npm run build`, s
   elimina por completo.
 - El worker asume que el sitio se sirve en la **raíz del dominio** (Vite genera `/assets/...` con `base: '/'`). Si
   algún día se publica en un subdirectorio, hay que pasar a `base: './'` y revisar rutas.
+- La lectura del jardín usa la voz instalada en tu sistema, no una clonación: si no hay voces en español, suena con
+  la que haya, y en navegadores sin `speechSynthesis` el botón simplemente no aparece.
 - El Web Worker no cambia la precisión: solo dónde se calcula. Si el navegador no lo soporta, la misma función corre
   en el hilo principal y la página puede ir algo menos fluida.
 - El latido del cronómetro suma como mucho **5 segundos por vuelta**: si el sistema apaga la pantalla o congela la

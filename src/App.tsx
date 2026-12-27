@@ -319,6 +319,7 @@ export default function App() {
             'Un clon real necesita corpus transcrito, alineación y fine-tune (XTTS v2 o Piper). Inferencia local: una GPU de 8 GB sobra.',
             'La síntesis integrada del navegador solo aproxima tono y velocidad; sirve para comparar prosodia, no para clonar.',
             'Cada perfil completado se apunta en el contador de la sesión y en un historial local de 10 perfiles (solo estadísticas, nunca audio).',
+            'El Jardín usa ese perfil para leer su diario con la voz del navegador: velocidad según tu cadencia y tono según tu F0. Aproximación, no clonación.',
           ]}
         >
           <Suspense fallback={<LabFallback />}>
@@ -348,6 +349,7 @@ export default function App() {
             'El piloto automático corrige el pH en la banda 5,75–6,25 y deja una única traza cada 4 horas simuladas: es una decisión de diseño para que el registro sea legible, no un límite del modelo.',
             'Simulación honesta: 1 día ≈ 43 segundos. La física es plausible, no agronomía certificada.',
             'El cronómetro de 18 minutos suma cada día simulado y cada acción del jardín; el resumen final enseña qué has hecho sin salir de tu navegador.',
+            'El botón «Leer con mi voz» toma el último perfil de 3.2 Voz, ajusta rate/pitch y lee las últimas cuatro entradas del diario con la voz del sistema; se cancela al salir.',
           ]}
         >
           <Suspense fallback={<LabFallback />}>

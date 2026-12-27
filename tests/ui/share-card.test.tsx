@@ -80,3 +80,21 @@ describe('botón de tarjeta', () => {
     expect(screen.queryByRole('button', { name: /^compartir$/i })).toBeNull()
   })
 })
+
+describe('ciclo de vida del blob', () => {
+  it('se puede descargar varias veces y solo se revoca al cerrar', async () => {
+    render(<ShareCard makeInput={() => input} />)
+    fireEvent.click(screen.getByRole('button', { name: /crear tarjeta png/i }))
+    await screen.findByRole('img')
+
+    const download = screen.getByRole('link', { name: /descargar png/i })
+    fireEvent.click(download)
+    fireEvent.click(download)
+    expect(URL.revokeObjectURL).not.toHaveBeenCalled()
+    expect(download.getAttribute('href')).toBe('blob:tarjeta')
+
+    fireEvent.click(screen.getByText('Cerrar'))
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:tarjeta')
+    expect(screen.queryByRole('img')).toBeNull()
+  })
+})

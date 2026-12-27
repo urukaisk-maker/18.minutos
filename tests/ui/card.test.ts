@@ -96,3 +96,24 @@ describe('tarjetas PNG', () => {
     expect(cardFileName('pulso', new Date('2026-12-27T09:05:00'))).toBe('18minutos-pulso-20261227-0905.png')
   })
 })
+
+describe('tipografías con prisa', () => {
+  it('no espera más que el timeout si una fuente no carga', async () => {
+    const originalFonts = Object.getOwnPropertyDescriptor(document, 'fonts')
+    Object.defineProperty(document, 'fonts', {
+      configurable: true,
+      value: {
+        load: () => new Promise(() => {}),
+      },
+    })
+    try {
+      const { loadCardFonts } = await import('../../src/share/card')
+      const started = Date.now()
+      await loadCardFonts(20)
+      expect(Date.now() - started).toBeLessThan(500)
+    } finally {
+      if (originalFonts) Object.defineProperty(document, 'fonts', originalFonts)
+      else delete (document as unknown as { fonts?: unknown }).fonts
+    }
+  })
+})

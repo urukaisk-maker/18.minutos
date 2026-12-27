@@ -12,6 +12,7 @@ import {
   type RespirationEstimate,
 } from './ppg'
 import { createPPGClient } from './ppgClient'
+import SessionHint from '../session/SessionHint'
 import ShareCard from '../share/ShareCard'
 import { loadJSON, saveJSON, setDemoActive, trackEvent } from '../session/store'
 import { STORAGE_KEYS } from '../site'
@@ -531,6 +532,7 @@ export default function PulsoLab() {
         </div>
 
         <aside className="pulse-readout">
+          <SessionHint active={Boolean(reading?.ready)} />
           <div className="bpm">
             <span className="bpm-num mono">{reading?.ready ? reading.bpm : '––'}</span>
             <span className="bpm-unit mono">ppm</span>

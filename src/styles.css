@@ -1271,6 +1271,20 @@ button, input { font: inherit; color: inherit; }
 .saved-block b { font-size: 0.7rem; font-weight: 500; color: var(--accent); }
 .saved-block .tiny-btn { margin-left: auto; }
 
+.session-hint {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0;
+  padding: 10px 12px;
+  border: 1px dashed rgba(194, 240, 74, 0.38);
+  border-radius: 12px;
+  background: rgba(194, 240, 74, 0.05);
+}
+.session-hint p { font-size: 0.76rem; line-height: 1.5; color: var(--ink-2); }
+.session-hint strong { color: var(--ink); font-weight: 500; }
+.session-hint-actions { display: flex; align-items: center; gap: 8px; }
+.session-hint-actions .ghost[aria-label] { font-size: 0.9rem; line-height: 1; padding: 4px 8px; }
+
 .session-notice {
   position: fixed;
   right: 16px;

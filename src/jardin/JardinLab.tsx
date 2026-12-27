@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import SessionHint from '../session/SessionHint'
+import GardenVoice from './GardenVoice'
 import ShareCard from '../share/ShareCard'
 import { setDemoActive, trackEvent } from '../session/store'
 import { STORAGE_KEYS } from '../site'
@@ -130,6 +132,8 @@ export default function JardinLab() {
         </div>
       </div>
 
+      <SessionHint active={state.diary.length > 0} />
+
       <div className="garden-grid">
         <section className="garden-plant">
           <div className="plant-stage">
@@ -228,6 +232,7 @@ export default function JardinLab() {
         <section className="diary">
           <header className="diary-head">
             <span className="mono tiny dim">diario visual · {state.diary.length} entradas</span>
+            <GardenVoice entries={state.diary} />
             <button className="btn ghost tiny-btn" onClick={exportCsv} disabled={!state.diary.length}>CSV</button>
             <ShareCard
               label="Tarjeta"

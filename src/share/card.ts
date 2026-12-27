@@ -59,18 +59,28 @@ function rgba(hex: string, alpha: number): string {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`
 }
 
-/** Carga las tipografías antes de dibujar: si no, el canvas usa la de sistema. */
-export async function loadCardFonts(): Promise<void> {
+/**
+ * Carga las tipografías antes de dibujar: si no, el canvas usa la de sistema.
+ * Con `timeoutMs` limitado, una red lenta no deja el botón colgado: a los 2 s
+ * se dibuja con lo que haya.
+ */
+export async function loadCardFonts(timeoutMs = 2000): Promise<void> {
   const fonts = (document as Document & { fonts?: FontFaceSet }).fonts
   if (!fonts?.load) return
+  const loading = Promise.all([
+    fonts.load('600 62px "Instrument Serif"'),
+    fonts.load('500 28px Inter'),
+    fonts.load('400 20px "JetBrains Mono"'),
+  ]).catch(() => undefined)
+
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const timeout = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, timeoutMs)
+  })
   try {
-    await Promise.all([
-      fonts.load('600 62px "Instrument Serif"'),
-      fonts.load('500 28px Inter'),
-      fonts.load('400 20px "JetBrains Mono"'),
-    ])
-  } catch {
-    /* sin red o sin tipografías: se dibuja con la de sistema */
+    await Promise.race([loading, timeout])
+  } finally {
+    if (timer) clearTimeout(timer)
   }
 }
 
