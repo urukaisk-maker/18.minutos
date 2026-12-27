@@ -5,8 +5,8 @@ import {
   detrend,
   resampleWindow,
   stddev,
-  stressFrom,
-  stressLabel,
+  activationFrom,
+  activationLabel,
   synthSample,
   type RawSample,
   type RespirationEstimate,
@@ -25,7 +25,7 @@ type Reading = {
   sqi: number
   rmssd: number | null
   perfusion: number
-  stress: number
+  activation: number
   ready: boolean
 }
 
@@ -34,7 +34,7 @@ type SavedReading = {
   bpm: number
   rmssd: number | null
   respiration: number | null
-  stress: number
+  activation: number
 }
 
 const ACCENT = '#ff6482'
@@ -77,7 +77,7 @@ export default function PulsoLab() {
   const streamRef = useRef<MediaStream | null>(null)
   const moodRef = useRef(mood)
   const emaBpm = useRef<number | null>(null)
-  const emaStress = useRef<number | null>(null)
+  const emaActivation = useRef<number | null>(null)
   const lastHistory = useRef(0)
   const lastSave = useRef(0)
   const startedAt = useRef(0)
@@ -101,7 +101,7 @@ export default function PulsoLab() {
       bpm: r.bpm,
       rmssd: r.rmssd,
       respiration: respRef.current?.rpm ?? null,
-      stress: r.stress,
+      activation: r.activation,
     }
     setSaved((prev) => {
       const next = [entry, ...prev].slice(0, 10)
@@ -139,7 +139,7 @@ export default function PulsoLab() {
         rmssd: r.rmssd,
         respiration: respRef.current?.rpm ?? null,
         perfusion: r.perfusion,
-        stress: r.stress,
+        activation: r.activation,
         wave: cardWave(),
       },
     }
@@ -157,7 +157,7 @@ export default function PulsoLab() {
     if (videoRef.current) videoRef.current.srcObject = null
     rawRef.current = []
     emaBpm.current = null
-    emaStress.current = null
+    emaActivation.current = null
     lastHistory.current = 0
     setMode('idle')
     setStatus('idle')
@@ -177,7 +177,7 @@ export default function PulsoLab() {
     streamRef.current = null
     rawRef.current = []
     emaBpm.current = null
-    emaStress.current = null
+    emaActivation.current = null
     lastHistory.current = 0
     startedAt.current = performance.now()
     setReading(null)
@@ -210,7 +210,7 @@ export default function PulsoLab() {
       }
       rawRef.current = []
         emaBpm.current = null
-      emaStress.current = null
+      emaActivation.current = null
       lastHistory.current = 0
       startedAt.current = performance.now()
       setReading(null)
@@ -420,14 +420,14 @@ export default function PulsoLab() {
         return
       }
       emaBpm.current = emaBpm.current === null ? a.bpm : emaBpm.current * 0.72 + a.bpm * 0.28
-      const stressRaw = stressFrom(emaBpm.current, a.rmssd)
-      emaStress.current = emaStress.current === null ? stressRaw : emaStress.current * 0.8 + stressRaw * 0.2
+      const actRaw = activationFrom(emaBpm.current, a.rmssd)
+      emaActivation.current = emaActivation.current === null ? actRaw : emaActivation.current * 0.8 + actRaw * 0.2
       const next: Reading = {
         bpm: Math.round(emaBpm.current),
         sqi: a.sqi,
         rmssd: a.rmssd,
         perfusion: a.perfusion,
-        stress: Math.round(emaStress.current),
+        activation: Math.round(emaActivation.current),
         ready: true,
       }
       readingRef.current = next
@@ -466,8 +466,8 @@ export default function PulsoLab() {
 
   const live = mode !== 'idle'
   const quality = reading ? Math.round(reading.sqi * 100) : 0
-  const stress = reading?.stress ?? 0
-  const info = stressLabel(stress)
+  const activation = reading?.activation ?? 0
+  const info = activationLabel(activation)
   const guidance = !live
     ? 'Pon la yema del dedo sobre la cámara trasera —tapándola entera— y quédate quieto.'
     : !reading
@@ -479,7 +479,7 @@ export default function PulsoLab() {
         : 'Midiendo en local. Nada de esto sale de tu navegador.'
 
   const gauge = 2 * Math.PI * 46
-  const dash = (stress / 100) * gauge
+  const dash = (activation / 100) * gauge
 
   return (
     <div className="lab pulse-lab">
@@ -523,8 +523,13 @@ export default function PulsoLab() {
           )}
           <canvas ref={waveRef} className="wave" />
           <div className="screen-foot">
-            <span className="mono dim">R/(R+G+B) · 30 Hz · ventana 20 s</span>
-            <span className="mono">SQI {String(quality).padStart(3, '0')}%</span>
+            <span
+              className="mono dim"
+              title="20 s es la ventana de la FFT del pulso; la respiración usa 60 s y la HRV 72 s."
+            >
+              R/(R+G+B) · 30 Hz · FFT 20 s
+            </span>
+            <span className="mono">{live ? `SQI ${quality}%` : 'SQI —'}</span>
           </div>
           <div className="sqi-bar" aria-hidden="true">
             <i style={{ width: `${quality}%` }} />
@@ -539,9 +544,9 @@ export default function PulsoLab() {
             <span className="bpm-label mono dim">frecuencia</span>
           </div>
 
-          <div className="stress-block">
+          <div className="activation-block">
             <div className="gauge">
-              <svg viewBox="0 0 120 120" role="img" aria-label={`Nivel de estrés ${stress} de 100`}>
+              <svg viewBox="0 0 120 120" role="img" aria-label={`Índice de activación ${activation} de 100`}>
                 <circle cx="60" cy="60" r="46" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="8" />
                 <circle
                   cx="60"
@@ -557,13 +562,13 @@ export default function PulsoLab() {
                 />
               </svg>
               <div className="gauge-center">
-                <span className="mono gauge-num">{reading?.ready ? stress : '––'}</span>
-                <span className="mono dim tiny">estrés</span>
+                <span className="mono gauge-num">{reading?.ready ? activation : '––'}</span>
+                <span className="mono dim tiny">activación</span>
               </div>
             </div>
-            <div className="stress-copy">
-              <p className="stress-label">{reading?.ready ? info.label : 'Sin lectura'}</p>
-              <p className="dim small">{reading?.ready ? info.hint : 'Necesitamos unos segundos de señal limpia para estimar el tono autonómico.'}</p>
+            <div className="activation-copy">
+              <p className="activation-label">{reading?.ready ? info.label : 'Sin lectura'}</p>
+              <p className="dim small">{reading?.ready ? info.hint : 'Necesitamos unos segundos de señal limpia para estimar pulso y variabilidad cardíaca.'}</p>
               <ul className="metrics mono">
                 <li><span className="dim">HRV RMSSD</span><b>{reading?.rmssd ? `${Math.round(reading.rmssd)} ms` : '—'}</b></li>
                 <li>
@@ -581,6 +586,12 @@ export default function PulsoLab() {
                 </li>
                 <li><span className="dim">modelo</span><b>reglas + FFT</b></li>
               </ul>
+              <p className="metric-hint mono dim tiny">
+                índice orientativo: mezcla pulso y HRV, no mide estrés clínico
+              </p>
+              <p className="metric-hint mono dim tiny">
+                ventanas: 20 s (FFT) · 60 s (respiración) · 72 s (HRV)
+              </p>
               {resp && !resp.stable && (
                 <p className="metric-hint mono dim tiny">
                   respiración: {Math.round(resp.seconds)} s de ventana · se estabiliza a partir de 40 s
@@ -590,7 +601,7 @@ export default function PulsoLab() {
           </div>
 
           <div className="history">
-            <span className="mono dim tiny">últimos 72 s</span>
+            <span className="mono dim tiny">últimos 72 s · HRV</span>
             <svg viewBox="0 0 240 48" preserveAspectRatio="none" aria-label="Historial de frecuencia cardíaca">
               <line x1="0" y1="24" x2="240" y2="24" stroke="rgba(255,255,255,0.07)" strokeWidth="1" />
               {history.length > 1 && (

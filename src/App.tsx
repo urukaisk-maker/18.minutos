@@ -310,13 +310,13 @@ export default function App() {
           title="Pulso"
           accent="accent-pulso"
           cover={COVERS.pulso}
-          tagline="Una app que lee tu ritmo cardíaco desde la cámara del móvil y te dice tu nivel de estrés en tiempo real, sin wearable."
+          tagline="Una app que lee tu ritmo cardíaco y su variabilidad desde la cámara del móvil, sin wearable: pulso, HRV y respiración estimada."
           why="La salud deja de necesitar hardware dedicado."
           start="WebRTC + procesado de señal + un modelo pequeño. Funciona razonablemente bien."
           plan={[
             ['0–4′', 'Tapa la cámara con el dedo y comprueba que la calidad de señal sube.'],
             ['4–12′', 'Ajusta región de interés, filtro pasa-banda y umbral de calidad.'],
-            ['12–18′', 'Añade HRV (RMSSD) y una etiqueta de calma / activación / tensión.'],
+            ['12–18′', 'Añade HRV (RMSSD) y una etiqueta de calma / activación / carga alta.'],
           ]}
           notes={[
             'La cámara hace de fotopletismógrafo: la hemoglobina absorbe luz y el volumen sanguíneo modula el brillo que llega al sensor.',
@@ -369,9 +369,9 @@ export default function App() {
           title="Jardín"
           accent="accent-jardin"
           cover={COVERS.jardin}
-          tagline="Hidroponía doméstica controlada por IA local que aprende de tus plantas: riego, luz, nutrientes y un diario visual de crecimiento."
+          tagline="Hidroponía doméstica con control local por reglas que responde a tus plantas: riego, luz, nutrientes y un diario visual de crecimiento."
           why="La comida vuelve a ser local y computable."
-          start="ESP32 + sensores + una web app de diario. La parte de «IA» puede ser simple al principio."
+          start="ESP32 + sensores + una web app de diario. El «asesor» son reglas: puede ser simple al principio."
           plan={[
             ['0–4′', 'Acelera el reloj, rompe el pH y mira cómo responde el asesor local.'],
             ['4–12′', 'Define tus bandas reales: pH 5,5–6,5, EC 1,2–2,4, agua 18–24 °C.'],

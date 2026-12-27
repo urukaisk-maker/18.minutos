@@ -279,18 +279,22 @@ export function analyzePPG(raw: RawSample[], windowS = WINDOW_S): Analysis | nul
   }
 }
 
-/** 0 = calma, 100 = tensión. Mezcla pulso y variabilidad (HRV). */
-export function stressFrom(bpm: number, rmssd: number | null): number {
+/**
+ * 0 = calma, 100 = carga alta. Mezcla pulso y variabilidad (HRV).
+ * Es un índice orientativo de activación, no un «nivel de estrés»: la HRV
+ * medida con la cámara no permite sostener esa afirmación.
+ */
+export function activationFrom(bpm: number, rmssd: number | null): number {
   const hr = clamp((bpm - 55) / 50)
   let hrv = 0.5
   if (rmssd !== null) hrv = clamp((95 - rmssd) / 70)
   return Math.round(clamp(0.4 * hr + 0.6 * hrv) * 100)
 }
 
-export function stressLabel(score: number): { label: string; hint: string } {
-  if (score < 32) return { label: 'Calma', hint: 'Parasimpático al mando. Buen momento para pensar despacio.' }
-  if (score < 64) return { label: 'Activación', hint: 'Sistema listo. Ni bloqueado ni desbordado.' }
-  return { label: 'Tensión', hint: 'Respira cuatro segundos dentro, seis fuera. Vuelve a medir.' }
+export function activationLabel(score: number): { label: string; hint: string } {
+  if (score < 32) return { label: 'Calma', hint: 'Pulso bajo y variabilidad alta: el cuerpo está en reposo.' }
+  if (score < 64) return { label: 'Activación', hint: 'Sistema listo: ni bloqueado ni desbordado.' }
+  return { label: 'Carga alta', hint: 'Pulso alto o variabilidad baja. Respira cuatro dentro, seis fuera y vuelve a medir.' }
 }
 
 /**

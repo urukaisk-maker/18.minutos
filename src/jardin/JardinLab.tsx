@@ -127,7 +127,7 @@ export default function JardinLab() {
                         trackEvent('jardin')
               setState((s) => ({ ...s, auto: !s.auto }))
             }}>
-            IA {state.auto ? 'auto' : 'manual'}
+            asesor {state.auto ? 'auto' : 'manual'}
           </button>
         </div>
       </div>
@@ -189,7 +189,7 @@ export default function JardinLab() {
 
           <div className={`advisor sev-${rec.severity}`}>
             <div className="advisor-head">
-              <span className="mono tiny">IA local · reglas + series</span>
+              <span className="mono tiny">asesor local · reglas + series</span>
               <span className={`dot ${rec.severity === 'alert' ? 'err' : rec.severity === 'warn' ? 'warn' : 'live-green'}`} />
             </div>
             <p className="advisor-text">{rec.text}</p>

@@ -515,7 +515,7 @@ button, input { font: inherit; color: inherit; }
 .bpm-unit { color: var(--muted); font-size: 0.74rem; }
 .bpm-label { margin-left: auto; font-size: 0.62rem; }
 
-.stress-block { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 14px; align-items: center; }
+.activation-block { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 14px; align-items: center; }
 .gauge { position: relative; width: 116px; height: 116px; }
 .gauge svg { width: 100%; height: 100%; }
 .gauge-center {
@@ -527,7 +527,7 @@ button, input { font: inherit; color: inherit; }
   gap: 2px;
 }
 .gauge-num { font-size: 1.55rem; color: var(--accent); }
-.stress-label { font-family: var(--serif); font-size: 1.5rem; line-height: 1; margin-bottom: 6px; }
+.activation-label { font-family: var(--serif); font-size: 1.5rem; line-height: 1; margin-bottom: 6px; }
 .small { font-size: 0.82rem; line-height: 1.55; }
 .metrics {
   list-style: none;
@@ -1454,7 +1454,7 @@ button, input { font: inherit; color: inherit; }
   .project-index { padding-top: 0; border-top: 0; font-size: 0.8rem; }
   .project-meta { grid-column: auto; grid-template-columns: 1fr; }
   .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .stress-block { grid-template-columns: 96px 1fr; }
+  .activation-block { grid-template-columns: 96px 1fr; }
   .gauge { width: 96px; height: 96px; }
   .script { font-size: 1.15rem; }
   .voice-metrics { gap: 10px; }
@@ -1470,7 +1470,7 @@ button, input { font: inherit; color: inherit; }
   .nav a { font-size: 0.6rem; padding: 5px 6px; }
   .brand span { display: none; }
   .hero-meta { gap: 6px 14px; }
-  .stress-block { grid-template-columns: 1fr; }
+  .activation-block { grid-template-columns: 1fr; }
   .gauge { margin: 0 auto; }
 }
 
