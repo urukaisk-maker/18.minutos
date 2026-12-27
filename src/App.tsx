@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import PulsoLab from './pulso/PulsoLab'
 import VozLab from './voz/VozLab'
 import JardinLab from './jardin/JardinLab'
+import SessionTimer from './session/SessionTimer'
 import Modal from './ui/Modal'
 import { PrivacyBar, PrivacyDialog } from './ui/Privacy'
 import { COVERS, PRIVACY_VERSION, SITE, STORAGE_KEYS } from './site'
@@ -184,6 +185,7 @@ export default function App() {
               </a>
             ))}
           </nav>
+          <SessionTimer />
         </div>
       </header>
 
@@ -272,7 +274,9 @@ export default function App() {
             'Cada fotograma se reduce a 64×48 píxeles; usamos el cociente R/(R+G+B) del centro para cancelar cambios de exposición.',
             'Rejilla a 30 Hz, ventana de 20 s, pasa-banda 0,75–3,4 Hz con biquads RBJ, FFT de 2048 puntos e interpolación parabólica del pico.',
             'La calidad (SQI) es la fracción de energía espectral a ±0,12 Hz del pico. La HRV se calcula sobre los máximos del pulso filtrado.',
-            'Límite honesto: la HRV por cámara es orientativa y sensible al movimiento. No sustituye a un ECG ni a una consulta.',
+            'Respiración y perfusión salen de la misma señal: la tasa respiratoria por arritmia sinusal (RSA) sobre el tacograma de picos, y la perfusión como AC/DC de la señal cruda antes del filtro.',
+            'El reloj de 18 minutos arranca con tu primer gesto y cuenta las mediciones, los perfiles de voz y los días de jardín. Las últimas 10 mediciones de pulso se guardan en tu navegador.',
+            'Límite honesto: la HRV por cámara es orientativa y sensible al movimiento. La respiración es una estimación por RSA, no una espirometría. No sustituye a un ECG ni a una consulta.',
           ]}
         >
           <PulsoLab />
@@ -298,6 +302,7 @@ export default function App() {
             'El perfil exportable contiene estadísticas, nunca audio: puedes compartirlo sin regalar tu identidad vocal.',
             'Un clon real necesita corpus transcrito, alineación y fine-tune (XTTS v2 o Piper). Inferencia local: una GPU de 8 GB sobra.',
             'La síntesis integrada del navegador solo aproxima tono y velocidad; sirve para comparar prosodia, no para clonar.',
+            'Cada perfil completado se apunta en el contador de la sesión y en un historial local de 10 perfiles (solo estadísticas, nunca audio).',
           ]}
         >
           <VozLab />
@@ -324,6 +329,7 @@ export default function App() {
             'El diario se guarda en localStorage y se exporta a CSV. El siguiente paso físico: ESP32 + sonda de pH analógica + sensor EC.',
             'El piloto automático corrige el pH en la banda 5,75–6,25 y deja una única traza cada 4 horas simuladas: es una decisión de diseño para que el registro sea legible, no un límite del modelo.',
             'Simulación honesta: 1 día ≈ 43 segundos. La física es plausible, no agronomía certificada.',
+            'El cronómetro de 18 minutos suma cada día simulado y cada acción del jardín; el resumen final enseña qué has hecho sin salir de tu navegador.',
           ]}
         >
           <JardinLab />

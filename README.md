@@ -19,9 +19,13 @@
 Sin backend, sin cuentas, sin cookies y sin telemetría: la cámara, el micrófono y los datos del jardín se quedan en
 la pestaña. Las tres demos son procesado de señal real, no maquetas.
 
+Sobre esta página corre una **sesión de 18 minutos**: el cronómetro de la barra superior arranca con tu primer gesto,
+marca los hitos de 4′, 12′ y 18′, y termina con un resumen de lo medido. Cada demo guarda sus últimas diez lecturas
+en `localStorage`, con un botón para borrarlas; nada viaja a un servidor.
+
 | Sección | Qué hace en esta página | Qué falta para el mundo físico |
 | --- | --- | --- |
-| **3.1 Pulso** | Lee PPG desde la cámara: rejilla a 30 Hz, cociente R/(R+G+B), pasa-banda, FFT, calidad de señal (SQI), BPM y HRV (RMSSD) → nivel de estrés. Incluye señal sintética para probar sin cámara. | Nada: ya mide. La precisión depende de tapar la cámara y de la luz. |
+| **3.1 Pulso** | Lee PPG desde la cámara: rejilla a 30 Hz, cociente R/(R+G+B), pasa-banda, FFT, calidad de señal (SQI), BPM, HRV (RMSSD) → nivel de estrés, respiración por RSA y perfusión AC/DC, con onda cruda y filtrada en directo. Incluye señal sintética para probar sin cámara. | Nada: ya mide. La precisión depende de tapar la cámara y de la luz. |
 | **3.2 Voz** | Graba 30–45 s, estima tono fundamental con YIN, brillo espectral, rango p10–p90, cadencia y una huella de tono; exporta el perfil estadístico en JSON. | El clon real: 20–30 min de audio limpio + fine-tune (XTTS v2 / Piper) en una GPU local. El navegador solo compara prosodia con su propio TTS. |
 | **3.3 Jardín** | Simulador de hidroponía (pH, EC, temperatura, humedad, luz, depósito), asesor de reglas local, registro, diario visual de crecimiento con exportación a CSV. | ESP32 + sonda de pH + sensor de EC publicando por MQTT; el mismo diario, con datos reales. |
 
@@ -55,6 +59,7 @@ capturas de la interfaz.
 npm install
 npm run dev     # http://localhost:5173
 npm run build   # dist/  (index.html + privacidad.html)
+npm test        # DSP de la señal: nodo de test de Node 22
 ```
 
 La cámara y el micrófono requieren `https://` o `localhost`. En una vista previa embebida puede hacer falta abrir
@@ -116,12 +121,15 @@ src/
   styles.css           sistema visual + estilos de modales y página legal
   ui/Modal.tsx         diálogo accesible con cierre al hacer scroll
   ui/Privacy.tsx       barra de aviso y diálogo de privacidad
-  pulso/ppg.ts         resampleo, biquads RBJ, FFT radix-2, SQI, estrés
+  pulso/ppg.ts         resampleo, biquads RBJ, FFT radix-2, SQI, estrés, RSA, perfusión
+  session/store.ts     estado de la sesión de 18 minutos y persistencia local
+  session/SessionTimer.tsx  cronómetro circular, hitos y resumen
   voz/voice.ts         YIN, centroide espectral, perfil exportable
   jardin/sim.ts        modelo de estados, asesor por reglas, diario
 public/img/            imágenes del capítulo
 public/og.png          imagen social 1200×630
 docs/prompts.md        prompts de las imágenes y montaje del OG
+tests/ppg.test.ts      comprobaciones de la cadena de señal con señales sintéticas
 ```
 
 ## Desplegar
@@ -156,3 +164,7 @@ Sitio estático de Vite. En Vercel: framework **Vite**, build `npm run build`, s
   automáticas a una cada 4 horas simuladas para que el registro sea legible.
 - La «IA» del jardín son reglas priorizadas sobre bandas agronómicas; el siguiente paso es un modelo pequeño sobre
   la serie histórica.
+- La respiración se estima por arritmia sinusal respiratoria (RSA) y la perfusión es una relación AC/DC relativa: son
+  señales útiles para comparar dentro de una misma sesión, no medidas clínicas.
+- El historial (10 lecturas por demo) y el estado de la sesión viven en `localStorage`; borrar datos del sitio los
+  elimina por completo.

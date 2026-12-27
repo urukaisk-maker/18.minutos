@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { startSession, trackEvent } from '../session/store'
 import Plant from './Plant'
 import {
   BANDS,
@@ -52,13 +53,18 @@ export default function JardinLab() {
     const delay = Math.max(120, 900 / state.speed)
     const id = window.setInterval(() => {
       const next = tick(stateRef.current)
+      if (next.day !== stateRef.current.day) trackEvent('jardin')
       stateRef.current = next
       setState(next)
     }, delay)
     return () => window.clearInterval(id)
   }, [state.paused, state.speed])
 
-  const act = (a: Action) => setState((s) => applyAction(s, a))
+  const act = (a: Action) => {
+    startSession()
+    trackEvent('jardin')
+    setState((s) => applyAction(s, a))
+  }
 
   const rec = useMemo(() => advise(state), [state])
   const stageIdx = stageOf(state.growth)
@@ -98,7 +104,10 @@ export default function JardinLab() {
           <span className="mono dim">1 día ≈ 43 s</span>
         </div>
         <div className="lab-actions">
-          <button className={`btn ${state.paused ? '' : 'is-on'}`} onClick={() => setState((s) => ({ ...s, paused: !s.paused }))}>
+          <button className={`btn ${state.paused ? '' : 'is-on'}`} onClick={() => {
+              startSession()
+              setState((s) => ({ ...s, paused: !s.paused }))
+            }}>
             {state.paused ? 'Reanudar' : 'Pausa'}
           </button>
           <div className="speed mono" role="group" aria-label="Velocidad de simulación">
@@ -106,7 +115,11 @@ export default function JardinLab() {
               <button key={v} className={state.speed === v ? 'on' : ''} onClick={() => setState((s) => ({ ...s, speed: v }))}>×{v}</button>
             ))}
           </div>
-          <button className={`btn small ${state.auto ? 'is-on' : ''}`} onClick={() => setState((s) => ({ ...s, auto: !s.auto }))}>
+          <button className={`btn small ${state.auto ? 'is-on' : ''}`} onClick={() => {
+              startSession()
+              trackEvent('jardin')
+              setState((s) => ({ ...s, auto: !s.auto }))
+            }}>
             IA {state.auto ? 'auto' : 'manual'}
           </button>
         </div>

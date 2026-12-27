@@ -1,5 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { analyzePPG, stressFrom, stressLabel, synthSample, type RawSample } from './ppg'
+import {
+  FS,
+  analyzePPG,
+  bandpass,
+  detrend,
+  resampleWindow,
+  stddev,
+  stressFrom,
+  stressLabel,
+  synthSample,
+  type RawSample,
+} from './ppg'
+import { loadJSON, saveJSON, startSession, trackEvent } from '../session/store'
 
 type Mode = 'idle' | 'camera' | 'sim'
 type Status = 'idle' | 'starting' | 'live' | 'error'
@@ -8,11 +20,22 @@ type Reading = {
   bpm: number
   sqi: number
   rmssd: number | null
+  respiration: number | null
+  perfusion: number
   stress: number
   ready: boolean
 }
 
+type SavedReading = {
+  at: number
+  bpm: number
+  rmssd: number | null
+  respiration: number | null
+  stress: number
+}
+
 const ACCENT = '#ff6482'
+const PULSO_KEY = '18m.pulso.v1'
 
 function camErrorMessage(e: unknown): string {
   const err = e as DOMException | undefined
@@ -41,29 +64,53 @@ export default function PulsoLab() {
   const [mood, setMood] = useState<'calma' | 'activo'>('calma')
   const [torch, setTorch] = useState<{ supported: boolean; on: boolean }>({ supported: false, on: false })
   const [elapsed, setElapsed] = useState(0)
+  const [saved, setSaved] = useState<SavedReading[]>(() => loadJSON<SavedReading[]>(PULSO_KEY, []))
 
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const waveRef = useRef<HTMLCanvasElement | null>(null)
   const sampleCanvas = useRef<HTMLCanvasElement | null>(null)
   const rawRef = useRef<RawSample[]>([])
-  const waveDataRef = useRef<Float64Array | null>(null)
   const streamRef = useRef<MediaStream | null>(null)
   const moodRef = useRef(mood)
   const emaBpm = useRef<number | null>(null)
   const emaStress = useRef<number | null>(null)
   const lastHistory = useRef(0)
+  const lastSave = useRef(0)
   const startedAt = useRef(0)
+  const bpmRef = useRef<number | null>(null)
+  const readingRef = useRef<Reading | null>(null)
 
   useEffect(() => {
     moodRef.current = mood
   }, [mood])
 
+  const persist = useCallback((r: Reading) => {
+    const entry: SavedReading = {
+      at: Date.now(),
+      bpm: r.bpm,
+      rmssd: r.rmssd,
+      respiration: r.respiration,
+      stress: r.stress,
+    }
+    setSaved((prev) => {
+      const next = [entry, ...prev].slice(0, 10)
+      saveJSON(PULSO_KEY, next)
+      return next
+    })
+    trackEvent('pulso')
+  }, [])
+
+  const clearHistory = useCallback(() => {
+    setSaved([])
+    saveJSON(PULSO_KEY, [])
+  }, [])
+
   const stop = useCallback(() => {
+    if (readingRef.current?.ready && Date.now() - lastSave.current > 15000) persist(readingRef.current)
     streamRef.current?.getTracks().forEach((t) => t.stop())
     streamRef.current = null
     if (videoRef.current) videoRef.current.srcObject = null
     rawRef.current = []
-    waveDataRef.current = null
     emaBpm.current = null
     emaStress.current = null
     lastHistory.current = 0
@@ -74,15 +121,15 @@ export default function PulsoLab() {
     setTorch({ supported: false, on: false })
     setElapsed(0)
     setError(null)
-  }, [])
+  }, [persist])
 
   useEffect(() => () => stop(), [stop])
 
   const startSim = useCallback(() => {
+    startSession()
     streamRef.current?.getTracks().forEach((t) => t.stop())
     streamRef.current = null
     rawRef.current = []
-    waveDataRef.current = null
     emaBpm.current = null
     emaStress.current = null
     lastHistory.current = 0
@@ -97,6 +144,7 @@ export default function PulsoLab() {
   }, [])
 
   const startCamera = useCallback(async () => {
+    startSession()
     setMode('camera')
     setStatus('starting')
     setError(null)
@@ -116,8 +164,7 @@ export default function PulsoLab() {
         await video.play().catch(() => undefined)
       }
       rawRef.current = []
-      waveDataRef.current = null
-      emaBpm.current = null
+        emaBpm.current = null
       emaStress.current = null
       lastHistory.current = 0
       startedAt.current = performance.now()
@@ -201,7 +248,6 @@ export default function PulsoLab() {
       raw.push({ t, v })
       while (raw.length > 2 && raw[0].t < t - 25) raw.shift()
 
-      const wave = waveDataRef.current
       const canvas = waveRef.current
       if (!canvas) return
       const dpr = Math.min(2, window.devicePixelRatio || 1)
@@ -234,7 +280,8 @@ export default function PulsoLab() {
         ctx.stroke()
       }
 
-      if (!wave || wave.length < 10) {
+      const x0 = resampleWindow(raw, 8, FS)
+      if (!x0 || x0.length < 40) {
         ctx.strokeStyle = 'rgba(255, 100, 130, 0.35)'
         ctx.lineWidth = 1.5
         ctx.beginPath()
@@ -247,11 +294,39 @@ export default function PulsoLab() {
         return
       }
 
-      const visible = Math.max(240, Math.min(wave.length, Math.round(w * 1.5)))
-      const start = Math.max(0, wave.length - visible)
-      const len = wave.length - start
+      const base = detrend(x0)
+      const sd = stddev(base) || 1
+      const n = base.length
+      const norm = new Float64Array(n)
+      let maxRaw = 1e-9
+      for (let i = 0; i < n; i++) {
+        norm[i] = base[i] / sd
+        maxRaw = Math.max(maxRaw, Math.abs(norm[i]))
+      }
+      const filt = bandpass(norm, FS, 0.75, 3.4)
+      let maxFilt = 1e-9
+      for (let i = 0; i < n; i++) maxFilt = Math.max(maxFilt, Math.abs(filt[i]))
+
+      const trace = (data: Float64Array, scale: number, amp: number) => {
+        ctx.beginPath()
+        for (let i = 0; i < n; i++) {
+          const x = (i / (n - 1)) * w
+          const v = Math.max(-1.4, Math.min(1.4, data[i] / scale))
+          const y = h / 2 - v * (h * amp)
+          if (i === 0) ctx.moveTo(x, y)
+          else ctx.lineTo(x, y)
+        }
+        ctx.stroke()
+      }
+
+      // señal cruda, tenue
+      ctx.strokeStyle = 'rgba(255, 210, 216, 0.24)'
+      ctx.lineWidth = 1.2
+      trace(norm, maxRaw, 0.3)
+
+      // señal filtrada, con brillo
       const grad = ctx.createLinearGradient(0, 0, w, 0)
-      grad.addColorStop(0, 'rgba(255, 100, 130, 0.15)')
+      grad.addColorStop(0, 'rgba(255, 100, 130, 0.2)')
       grad.addColorStop(0.35, ACCENT)
       grad.addColorStop(1, '#ffd0a8')
       ctx.strokeStyle = grad
@@ -259,16 +334,26 @@ export default function PulsoLab() {
       ctx.lineJoin = 'round'
       ctx.shadowColor = 'rgba(255, 100, 130, 0.55)'
       ctx.shadowBlur = 12
-      ctx.beginPath()
-      for (let i = 0; i < len; i++) {
-        const x = (i / (len - 1)) * w
-        const v = Math.max(-1.6, Math.min(1.6, wave[start + i]))
-        const y = h / 2 - v * (h * 0.36)
-        if (i === 0) ctx.moveTo(x, y)
-        else ctx.lineTo(x, y)
-      }
-      ctx.stroke()
+      trace(filt, maxFilt, 0.36)
       ctx.shadowBlur = 0
+
+      // etiquetas y BPM en vivo
+      ctx.font = '10px "JetBrains Mono", ui-monospace, monospace'
+      ctx.textAlign = 'left'
+      ctx.fillStyle = 'rgba(233, 243, 236, 0.38)'
+      ctx.fillText('cruda', 12, 16)
+      ctx.fillStyle = 'rgba(255, 100, 130, 0.85)'
+      ctx.fillText('filtrada 0,75–3,4 Hz', 12, 30)
+      if (bpmRef.current) {
+        ctx.textAlign = 'right'
+        ctx.fillStyle = ACCENT
+        ctx.font = '600 22px "JetBrains Mono", ui-monospace, monospace'
+        ctx.fillText(String(bpmRef.current), w - 42, 26)
+        ctx.font = '10px "JetBrains Mono", ui-monospace, monospace'
+        ctx.fillStyle = 'rgba(233, 243, 236, 0.55)'
+        ctx.fillText('ppm', w - 12, 26)
+        ctx.textAlign = 'left'
+      }
     }
 
     raf = requestAnimationFrame(loop)
@@ -281,21 +366,33 @@ export default function PulsoLab() {
     const id = window.setInterval(() => {
       const a = analyzePPG(rawRef.current)
       if (!a) return
-      waveDataRef.current = a.wave
       if (!a.ready) {
-        setReading((prev) => (prev ? { ...prev, ready: false, sqi: a.sqi } : null))
+        setReading((prev) => {
+          const next = prev ? { ...prev, ready: false, sqi: a.sqi } : null
+          readingRef.current = next
+          return next
+        })
         return
       }
       emaBpm.current = emaBpm.current === null ? a.bpm : emaBpm.current * 0.72 + a.bpm * 0.28
       const stressRaw = stressFrom(emaBpm.current, a.rmssd)
       emaStress.current = emaStress.current === null ? stressRaw : emaStress.current * 0.8 + stressRaw * 0.2
-      setReading({
+      const next: Reading = {
         bpm: Math.round(emaBpm.current),
         sqi: a.sqi,
         rmssd: a.rmssd,
+        respiration: a.respiration,
+        perfusion: a.perfusion,
         stress: Math.round(emaStress.current),
         ready: true,
-      })
+      }
+      readingRef.current = next
+      bpmRef.current = next.bpm
+      setReading(next)
+      if (Date.now() - lastSave.current > 60000) {
+        lastSave.current = Date.now()
+        persist(next)
+      }
       const now = performance.now()
       if (now - lastHistory.current > 1200) {
         lastHistory.current = now
@@ -303,7 +400,7 @@ export default function PulsoLab() {
       }
     }, 420)
     return () => window.clearInterval(id)
-  }, [mode])
+  }, [mode, persist])
 
   useEffect(() => {
     if (mode === 'idle') return
@@ -414,7 +511,8 @@ export default function PulsoLab() {
               <p className="dim small">{reading?.ready ? info.hint : 'Necesitamos unos segundos de señal limpia para estimar el tono autonómico.'}</p>
               <ul className="metrics mono">
                 <li><span className="dim">HRV RMSSD</span><b>{reading?.rmssd ? `${Math.round(reading.rmssd)} ms` : '—'}</b></li>
-                <li><span className="dim">picos detectados</span><b>{reading?.ready ? 'ok' : '—'}</b></li>
+                <li><span className="dim">respiración</span><b>{reading?.respiration ? `${Math.round(reading.respiration)} rpm` : '—'}</b></li>
+                <li><span className="dim">perfusión AC/DC</span><b>{reading?.ready ? `${reading.perfusion.toFixed(2)} %` : '—'}</b></li>
                 <li><span className="dim">modelo</span><b>reglas + FFT</b></li>
               </ul>
             </div>
@@ -444,6 +542,22 @@ export default function PulsoLab() {
                 />
               )}
             </svg>
+          </div>
+
+          <div className="saved-block">
+            <span className="mono dim tiny">tus mediciones · {saved.length}</span>
+            {saved.length > 0 ? (
+              <b className="mono">
+                {Math.round(saved.reduce((acc, s) => acc + s.bpm, 0) / saved.length)} ppm de media
+              </b>
+            ) : (
+              <span className="mono dim tiny">se guardan en tu navegador</span>
+            )}
+            {saved.length > 0 && (
+              <button className="btn tiny-btn ghost" onClick={clearHistory}>
+                Borrar
+              </button>
+            )}
           </div>
 
           {mode === 'sim' && (
