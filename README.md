@@ -14,6 +14,12 @@
   código <b>MIT</b> · textos e imágenes <b>CC BY-NC-SA 4.0</b>
 </p>
 
+<p align="center">
+  <a href="https://github.com/urukaisk-maker/18.minutos/actions/workflows/ci.yml">
+    <img src="https://github.com/urukaisk-maker/18.minutos/actions/workflows/ci.yml/badge.svg" alt="Estado del CI: tipos, tests y build" />
+  </a>
+</p>
+
 ---
 
 Sin backend, sin cuentas, sin cookies y sin telemetría: la cámara, el micrófono y los datos del jardín se quedan en
@@ -26,7 +32,7 @@ diez lecturas en `localStorage`, con un botón para borrarlas; nada viaja a un s
 
 | Sección | Qué hace en esta página | Qué falta para el mundo físico |
 | --- | --- | --- |
-| **3.1 Pulso** | Lee PPG desde la cámara: rejilla a 30 Hz, cociente R/(R+G+B), pasa-banda, FFT, calidad de señal (SQI), BPM, HRV (RMSSD) → nivel de estrés, respiración por RSA y perfusión AC/DC, con onda cruda y filtrada en directo. Incluye señal sintética para probar sin cámara. | Nada: ya mide. La precisión depende de tapar la cámara y de la luz. |
+| **3.1 Pulso** | Lee PPG desde la cámara: rejilla a 30 Hz, cociente R/(R+G+B), pasa-banda, FFT, calidad de señal (SQI), BPM, HRV (RMSSD) → índice de activación, respiración por RSA y perfusión AC/DC, con onda cruda y filtrada en directo. Incluye señal sintética para probar sin cámara. | Nada: ya mide. La precisión depende de tapar la cámara y de la luz. |
 | **3.2 Voz** | Graba 30–45 s, estima tono fundamental con YIN, brillo espectral, rango p10–p90, cadencia y una huella de tono; exporta el perfil estadístico en JSON. | El clon real: 20–30 min de audio limpio + fine-tune (XTTS v2 / Piper) en una GPU local. El navegador solo compara prosodia con su propio TTS. |
 | **3.3 Jardín** | Simulador de hidroponía (pH, EC, temperatura, humedad, luz, depósito), asesor de reglas local, registro, diario visual de crecimiento con exportación a CSV. | ESP32 + sonda de pH + sensor de EC publicando por MQTT; el mismo diario, con datos reales. |
 
@@ -67,6 +73,23 @@ npm run test:ui   # solo el comportamiento del cronómetro y el montaje
 
 La cámara y el micrófono requieren `https://` o `localhost`. En una vista previa embebida puede hacer falta abrir
 la página en una pestaña nueva para conceder permisos.
+
+## Integración continua
+
+`.github/workflows/ci.yml` corre en cada push a `master` y en cada pull request contra `master`: `npm ci`,
+`tsc --noEmit`, `npm test` (80 comprobaciones) y `npm run build`. Sin secretos, con `permissions: contents: read`,
+`concurrency` para cancelar el run anterior y `timeout-minutes: 10`.
+
+- **Node 22**, no 20: `npm run test:dsp` usa `node --experimental-strip-types`, disponible desde Node 22.6. La versión
+  está en `.nvmrc` para que CI y tu portátil coincidan.
+- `npm ci` en vez de `npm install`: instala el lock exacto y falla si `package.json` y `package-lock.json` se
+  desincronizan.
+- El workflow **no despliega**: de eso se encarga Vercel. Dos caminos de deploy se pelearían.
+- El CI **no valida Vercel**: puede estar verde y producción seguir sirviendo un build viejo. Para eso está
+  [`docs/verificacion-manual.md`](docs/verificacion-manual.md).
+- Los tests protegen los dos *ratchets* (`copy.test.ts`, `fonts.test.ts`) y la cadena de señal; si quieres que un PR
+  con tests rojos no se pueda mergear, marca el check `tipos · tests · build` como *required* en
+  *Settings → Branches*.
 
 ## Identidad, dominio y marca
 
