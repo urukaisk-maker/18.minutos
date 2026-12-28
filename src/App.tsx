@@ -4,6 +4,7 @@ import Glossary from './content/Glossary'
 import References from './content/References'
 import { PROJECT_EXTRA } from './content/projectExtra'
 import Modal from './ui/Modal'
+import { watchStickyOffset } from './ui/stickyOffset'
 import { PrivacyBar, PrivacyDialog } from './ui/Privacy'
 import { COVERS, PRIVACY_VERSION, SITE, STORAGE_KEYS } from './site'
 
@@ -24,9 +25,9 @@ function LabFallback() {
 }
 
 const NAV = [
-  { id: 'pulso', label: '3.1 Pulso' },
-  { id: 'voz', label: '3.2 Voz' },
-  { id: 'jardin', label: '3.3 Jardín' },
+  { id: 'pulso', num: '3.1', label: 'Pulso' },
+  { id: 'voz', num: '3.2', label: 'Voz' },
+  { id: 'jardin', num: '3.3', label: 'Jardín' },
 ]
 
 type Cover = { src: string; alt: string; caption: string }
@@ -189,6 +190,13 @@ export default function App() {
     return () => obs.disconnect()
   }, [])
 
+  /* La cabecera es sticky y cambia de alto según el ancho: el salto a un ancla
+     tiene que usar esa altura, no un valor fijo del CSS. */
+  useEffect(() => {
+    const header = document.querySelector<HTMLElement>('.topbar')
+    return watchStickyOffset(header)
+  }, [])
+
   /* Tarjeta del autor: una sola vez por sesión, y solo si ya estás leyendo. */
   useEffect(() => {
     let seen = false
@@ -230,6 +238,7 @@ export default function App() {
           <nav className="nav" aria-label="Proyectos">
             {NAV.map((n) => (
               <a key={n.id} href={`#${n.id}`} className={active === n.id ? 'active' : ''}>
+                <span className="nav-num">{n.num} </span>
                 {n.label}
               </a>
             ))}
