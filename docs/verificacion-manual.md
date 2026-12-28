@@ -9,8 +9,11 @@ Las URL del tipo `fin-26-9u71j39r5-urukais-klick.vercel.app` son **deployment UR
 se quedan congeladas para siempre. Nunca se actualizan. Un capítulo “sin cronómetro, sin tarjetas, sin glosario”
 casi siempre es eso: un enlace viejo, no un build roto.
 
-- **Bien**: el alias del proyecto (`fin-26.vercel.app`) o el dominio (`18minutos.urukais.com`).
-- **Mal**: cualquier URL con un hash largo en el subdominio.
+- **Bien**: el dominio (**`18minutos.urukais.com`**), que es el `canonical` del HTML.
+- **Mal**: cualquier URL con un hash largo en el subdominio, o con `-git-<rama>`.
+
+El alias `fin-26.vercel.app` ya no existe: se retiró al conectar el dominio (28-12-2026). Los enlaces viejos a él
+devuelven error; es esperado.
 
 ## 1. Vercel, en este orden
 
@@ -20,7 +23,7 @@ casi siempre es eso: un enlace viejo, no un build roto.
    **Production** no está protegido; si lo está, desactívalo (o deja protegido solo preview). Un muro de login en
    producción invalida el capítulo entero.
 3. **Deployments → Redeploy** del último commit de `master` (o un merge nuevo). Debe terminar en `Ready`.
-4. Abre el **alias**, no la deployment URL.
+4. Abre el **dominio** (`https://18minutos.urukais.com`), no una deployment URL.
 
 ## 2. Huella del build, en 3 segundos
 
@@ -61,7 +64,7 @@ sin abrir el navegador:
 
 ```bash
 npm run build && ls dist/assets/          # tu build, recién hecho
-curl -sI https://fin-26.vercel.app/assets/styles-BqU_daQm.css | head -1   # 200 = es ese
+curl -sI https://18minutos.urukais.com/assets/styles-BqU_daQm.css | head -1   # 200 = es ese
 ```
 
 En el merge del PR #11 (`61a0161`), un build de `master` daba:
