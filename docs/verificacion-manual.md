@@ -30,7 +30,8 @@ Con el alias abierto, `Ctrl+U` (ver código) y busca:
 | --- | --- | --- |
 | `fonts.googleapis.com` | no aparece | aparece |
 | `rel="preload" … /fonts/…woff2` | aparece dos veces | no aparece |
-| `assets/index-*.js` con hash | sí | sí (no distingue) |
+| Chunks con hash | **5**: `PulsoLab`, `VozLab`, `JardinLab`, `ShareCard`, `ppg.worker` | ninguno, o los labs dentro de `main` |
+| `styles-*.css` | 40,77 kB (con las fuentes y los bloques de ≤900 px) | ~30 kB |
 
 O pega esto en la consola de DevTools, ya con la página cargada:
 
@@ -51,6 +52,31 @@ O pega esto en la consola de DevTools, ya con la página cargada:
 
 Esperado: `true, true, true, true, true, 6, 3`. Si `bloques` sale `0` y `glosario` `false`, el build no es de
 `master` (o falta un PR): no sigas con la lista, arregla el despliegue primero.
+
+### 2.b La huella que no engaña: los nombres con hash
+
+Los nombres de `assets/` llevan el hash del **contenido**. Si el alias sirve un archivo que no existe en tu
+`dist/`, no es tu build; y si sirve exactamente el mismo nombre, el archivo es idéntico byte a byte. Se comprueba
+sin abrir el navegador:
+
+```bash
+npm run build && ls dist/assets/          # tu build, recién hecho
+curl -sI https://fin-26.vercel.app/assets/styles-BqU_daQm.css | head -1   # 200 = es ese
+```
+
+En el merge del PR #11 (`61a0161`), un build de `master` daba:
+
+| Archivo | Tamaño | Chunks |
+| --- | --- | --- |
+| `main-CXJhjQMC.js` | 186,86 kB (61,94 gzip) | `PulsoLab-CMZWllmp.js`, `VozLab-BqwaAbfX.js`, `JardinLab-Clh8qAXj.js`, `ShareCard-C-yFV5Le.js`, `ppg.worker-CbKuNjbS.js` |
+| `styles-BqU_daQm.css` | 40,77 kB (9,58 gzip) | — |
+| `index.html` / `privacidad.html` | 5,10 / 9,63 kB | — |
+
+**59 módulos** transformados (`✓ 59 modules transformed`). Los hashes cambian con cada cambio de contenido, así que
+lo que manda siempre es tu `dist/` local: la tabla sirve para reconocer un build de esa fecha, no como valor fijo.
+
+Un build con **42 módulos, 30,71 kB de CSS y sin chunks** es anterior al *code splitting* (`09895d5`): si aparece en
+un redeploy, se relanzó un despliegue viejo, no `master`.
 
 ## 3. Recorrido por demos
 
