@@ -14,6 +14,12 @@
   código <b>MIT</b> · textos e imágenes <b>CC BY-NC-SA 4.0</b>
 </p>
 
+<p align="center">
+  <a href="https://github.com/urukaisk-maker/18.minutos/actions/workflows/ci.yml">
+    <img src="https://github.com/urukaisk-maker/18.minutos/actions/workflows/ci.yml/badge.svg" alt="Estado del CI: tipos, tests y build" />
+  </a>
+</p>
+
 ---
 
 Sin backend, sin cuentas, sin cookies y sin telemetría: la cámara, el micrófono y los datos del jardín se quedan en
@@ -26,7 +32,7 @@ diez lecturas en `localStorage`, con un botón para borrarlas; nada viaja a un s
 
 | Sección | Qué hace en esta página | Qué falta para el mundo físico |
 | --- | --- | --- |
-| **3.1 Pulso** | Lee PPG desde la cámara: rejilla a 30 Hz, cociente R/(R+G+B), pasa-banda, FFT, calidad de señal (SQI), BPM, HRV (RMSSD) → nivel de estrés, respiración por RSA y perfusión AC/DC, con onda cruda y filtrada en directo. Incluye señal sintética para probar sin cámara. | Nada: ya mide. La precisión depende de tapar la cámara y de la luz. |
+| **3.1 Pulso** | Lee PPG desde la cámara: rejilla a 30 Hz, cociente R/(R+G+B), pasa-banda, FFT, calidad de señal (SQI), BPM, HRV (RMSSD) → índice de activación, respiración por RSA y perfusión AC/DC, con onda cruda y filtrada en directo. Incluye señal sintética para probar sin cámara. | Nada: ya mide. La precisión depende de tapar la cámara y de la luz. |
 | **3.2 Voz** | Graba 30–45 s, estima tono fundamental con YIN, brillo espectral, rango p10–p90, cadencia y una huella de tono; exporta el perfil estadístico en JSON. | El clon real: 20–30 min de audio limpio + fine-tune (XTTS v2 / Piper) en una GPU local. El navegador solo compara prosodia con su propio TTS. |
 | **3.3 Jardín** | Simulador de hidroponía (pH, EC, temperatura, humedad, luz, depósito), asesor de reglas local, registro, diario visual de crecimiento con exportación a CSV. | ESP32 + sonda de pH + sensor de EC publicando por MQTT; el mismo diario, con datos reales. |
 
@@ -60,13 +66,30 @@ capturas de la interfaz.
 npm install
 npm run dev     # http://localhost:5173
 npm run build   # dist/  (index.html + privacidad.html)
-npm test        # 80 comprobaciones: DSP (node:test) + cronómetro, capítulo, worker, tarjetas, voz, anexos, copy y tipografías (Vitest + jsdom)
+npm test        # 92 comprobaciones: DSP (node:test) + cronómetro, capítulo, worker, tarjetas, voz, anexos, copy, tipografías y layout (Vitest + jsdom)
 npm run test:dsp  # solo la cadena de señal
 npm run test:ui   # solo el comportamiento del cronómetro y el montaje
 ```
 
 La cámara y el micrófono requieren `https://` o `localhost`. En una vista previa embebida puede hacer falta abrir
 la página en una pestaña nueva para conceder permisos.
+
+## Integración continua
+
+`.github/workflows/ci.yml` corre en cada push a `master` y en cada pull request contra `master`: `npm ci`,
+`tsc --noEmit`, `npm test` (92 comprobaciones) y `npm run build`. Sin secretos, con `permissions: contents: read`,
+`concurrency` para cancelar el run anterior y `timeout-minutes: 10`.
+
+- **Node 22**, no 20: `npm run test:dsp` usa `node --experimental-strip-types`, disponible desde Node 22.6. La versión
+  está en `.nvmrc` para que CI y tu portátil coincidan.
+- `npm ci` en vez de `npm install`: instala el lock exacto y falla si `package.json` y `package-lock.json` se
+  desincronizan.
+- El workflow **no despliega**: de eso se encarga Vercel. Dos caminos de deploy se pelearían.
+- El CI **no valida Vercel**: puede estar verde y producción seguir sirviendo un build viejo. Para eso está
+  [`docs/verificacion-manual.md`](docs/verificacion-manual.md).
+- Los tests protegen los dos *ratchets* (`copy.test.ts`, `fonts.test.ts`) y la cadena de señal; si quieres que un PR
+  con tests rojos no se pueda mergear, marca el check `tipos · tests · build` como *required* en
+  *Settings → Branches*.
 
 ## Identidad, dominio y marca
 
@@ -240,6 +263,54 @@ Se sirven desde el propio dominio, sin CDN ni peticiones a terceros. Los cuatro 
 - Guardia: `tests/ui/fonts.test.ts` falla si vuelve un `<link>` a Google Fonts, si la CSP permite un origen externo
   de fuentes, si un `@font-face` apunta a un archivo que no existe o si sobra un `.woff2` sin usar.
 
+## Dispositivos y responsive
+
+El capítulo se audita con un Chromium real en 13 tamaños, de 320×568 a 2560×1440, más móvil apaisado (844×390).
+Lo que se comprueba y lo que se decidió:
+
+| Comprobación | Estado |
+| --- | --- |
+| Scroll horizontal | 0 px en los 13 tamaños (`scrollX` 0 tras intentar desplazarse) |
+| Cabecera sticky | 61–65 px en una sola fila; se pega arriba al desplazar |
+| Salto a anclas | `scroll-padding-top` se mide de la cabecera real (73–77 px), así que `#pulso`, `#glosario-ppg`… nunca quedan debajo |
+| Objetivos táctiles | `.btn` 44 px, secundarios y `summary` 40, ×1 ×2 ×4 a 36 (el mínimo que cabe en 320 px sin scroll). WCAG 2.2 AA pide 24; 44 es AAA |
+| Modal | `82dvh`, con scroll interno; el antetítulo no pasa bajo la ✕ en 320 px |
+| Notch y barra inferior | `env(safe-area-inset-*)` en cabecera, pie y barra de privacidad |
+| Texto | `.tiny` a 12 px y notas del pie a ~11,5 px en ≤ 560 px |
+
+Puntos de ruptura: 1080 (rejillas a una columna), 900 (cabecera de una fila, el nav se desliza con degradado y se
+ocultan el «por Urukais Klick» y «cap. 03 / híbridos»), 760 (márgenes de 16 px, pie en columna), 560 (nav sin
+números de sección, tipografía mínima legible), 420 (marca sin texto, rueda de activación en una columna).
+
+<p align="center">
+  <img src="docs/capturas/movil-390.jpg" alt="Portada en un móvil de 390 px: cabecera de una fila con Pulso, Voz y Jardín, cronómetro 18:00 y titular a dos líneas" width="270" />
+  <img src="docs/capturas/tablet-768.jpg" alt="Portada en tablet de 768 px: cabecera con marca, navegación y cronómetro, y el hero a una columna" width="420" />
+</p>
+<p align="center">
+  <img src="docs/capturas/escritorio-1440.jpg" alt="Portada en escritorio de 1440 px: hero a dos columnas con la imagen del dedo sobre la cámara" width="760" />
+</p>
+
+<sub>Capturas reales del sitio (no arte generado): Chromium 131 a 2×, con la barra de privacidad ya descartada
+pulsando «Entendido» —el estado de una segunda visita—. La primera visita la muestra: no se ha ocultado con CSS.</sub>
+
+### Auditoría en navegador
+
+`tests/ui` corre en jsdom: prueba comportamiento, no maquetación. Para lo que solo se ve con píxeles está
+`scripts/audit-layout.mjs`, que abre el build con Chrome y falla (código 1) si aparece scroll horizontal, la
+cabecera deja de pegarse, un ancla queda tapada o un objetivo táctil baja de 34 px.
+
+```bash
+npm run build && npm run preview          # en otra terminal
+npm i --no-save puppeteer-core            # 9 MB, no entra en package.json
+node scripts/audit-layout.mjs http://localhost:4173
+# 13 viewports sin problemas.
+```
+
+Usa tu Chrome (`CHROME_PATH` o las rutas habituales). En contenedores sin Chrome cae a `@sparticuz/chromium`, que
+necesita sus librerías (`libnss3`) en `LD_LIBRARY_PATH`. No se ejecuta en CI: son 110 MB de dependencia para una
+pasada manual. El suelo de 36 px está justificado en la cabecera del script (WCAG 2.2 AA pide 24; 44 es AAA, y a 44
+el segmentado ×1 ×2 ×4 no cabe en 320 px). Cómo ejecutarlo todo, y qué cubre cada prueba: [`CONTRIBUTING.md`](CONTRIBUTING.md).
+
 ## Privacidad
 
 - **No hay cookies**, ni analítica, ni publicidad, ni formularios, ni cuentas.
@@ -300,9 +371,11 @@ public/fonts/          .woff2 auto-alojados (subset latin) + OFL.txt
 public/img/            imágenes del capítulo
 public/og.png          imagen social 1200×630
 docs/prompts.md        prompts de las imágenes y montaje del OG
+docs/capturas/         capturas reales del sitio (móvil, tablet, escritorio)
+scripts/audit-layout.mjs  auditoría de layout en Chromium (opt-in, sin dependencias en package.json)
 tests/ppg.test.ts      comprobaciones de la cadena de señal con señales sintéticas
 tests/ui/              Vitest + testing-library: cronómetro, caducidad, borrado, worker, tarjetas, voz, anexos,
-                       copy y tipografías
+                       copy, tipografías y layout
 public/sw.js           service worker (precache del armazón, offline)
 public/manifest.webmanifest  manifest instalable
 vitest.config.ts       entorno jsdom para tests/ui
@@ -336,8 +409,8 @@ Sitio estático de Vite. En Vercel: framework **Vite**, build `npm run build`, s
 1. Añadir el dominio en Vercel y el `CNAME` en OVH (pasos arriba). Hasta entonces producción responde en el
    dominio del proyecto, aunque el canonical ya apunte al definitivo.
 2. Confirmar que `contacto@urukais.com` existe y responde; si no, cambiarlo en `privacidad.html`.
-3. Capturas reales de la interfaz: este README usa las imágenes del capítulo. Para screenshots hay que capturarlas
-   en un navegador (o añadir un script de Playwright en CI).
+3. Repetir las capturas de `docs/capturas` cuando cambie la portada (`scripts/audit-layout.mjs` no las genera: se
+   toman con Chrome a 2× y se convierten a JPEG).
 4. Sustituir la tarjeta promocional del autor si se prefiere otro mensaje.
 5. Actualizar a Vitest 4 (y Vite 6) para cerrar los avisos de dependencias de desarrollo (`tinypool`, `esbuild`);
    producción ya está en 0 vulnerabilidades. Revisado en diciembre de 2026: no bloquea, pero conviene no dejarlo

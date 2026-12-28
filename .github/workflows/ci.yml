@@ -1,0 +1,47 @@
+name: CI
+
+# Node 22 y no 20: los tests de DSP usan `node --experimental-strip-types`,
+# que existe a partir de Node 22.6. Con Node 20 el script ni arranca.
+# La versión vive en .nvmrc para que CI y desarrollo usen la misma.
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: tipos · tests · build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      # `npm ci` y no `npm install`: instala exactamente el lock y falla si
+      # package.json y package-lock.json se han desincronizado.
+      - name: Dependencias
+        run: npm ci
+
+      - name: Tipos
+        run: npx tsc --noEmit
+
+      - name: Tests
+        run: npm test
+
+      - name: Build
+        run: npm run build
