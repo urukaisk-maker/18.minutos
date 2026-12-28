@@ -15,14 +15,25 @@ export function scrollOffsetFor(headerHeight: number, gap = STICKY_GAP): number 
 }
 
 /**
- * Escribe `scroll-padding-top` en la raíz y publica `--sticky-h` para el CSS
- * (el aviso de sesión se cuelga de ahí). Devuelve el valor aplicado.
+ * Lee el alto de la cabecera y escribe el desplazamiento en la RAÍZ, nunca en la
+ * cabecera observada: si el callback del ResizeObserver cambiara el tamaño del
+ * elemento observado, entraría en bucle. Además solo escribe cuando el valor
+ * cambia, así que un resize que no altere la altura no invalida estilos.
+ *
+ * Devuelve el valor aplicado.
  */
 export function applyStickyOffset(header: HTMLElement | null, root: HTMLElement): number {
   const height = header ? header.getBoundingClientRect().height : 0
   const offset = scrollOffsetFor(height)
-  root.style.scrollPaddingTop = `${offset}px`
-  if (height > 0) root.style.setProperty('--sticky-h', `${Math.round(height)}px`)
+  const padding = `${offset}px`
+
+  if (root.style.scrollPaddingTop !== padding) root.style.scrollPaddingTop = padding
+
+  if (height > 0) {
+    const sticky = `${Math.round(height)}px`
+    if (root.style.getPropertyValue('--sticky-h') !== sticky) root.style.setProperty('--sticky-h', sticky)
+  }
+
   return offset
 }
 

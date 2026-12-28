@@ -34,6 +34,19 @@ const IPHONE =
 const MAC =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
 
+/**
+ * Suelo de objetivo táctil para la auditoría: 36 px.
+ *
+ * No es un número al azar: WCAG 2.2 AA (criterio 2.5.8) pide 24×24 px, y 44×44
+ * es Apple HIG / WCAG 2.5.5 (AAA). En este diseño los controles principales
+ * están a 40–44 (ver `@media (pointer: coarse)` en styles.css) y el único grupo
+ * por debajo es el segmentado ×1 ×2 ×4, a 36, porque a 44 no cabe en 320 px sin
+ * scroll horizontal. 36 es el mínimo que mantiene el layout intacto; si alguien
+ * lo sube a 44, este script fallará en 320 y 360 y evitará que el diseño se
+ * rompa sin darse cuenta.
+ */
+const MIN_TAP = 36
+
 const VIEWPORTS = [
   [320, 568, true],
   [360, 740, true],
@@ -53,7 +66,7 @@ const VIEWPORTS = [
 const failures = []
 
 const probe = async (page) =>
-  page.evaluate(async () => {
+  page.evaluate(async (minTap) => {
     const vw = window.innerWidth
 
     window.scrollTo(9999, 0)
@@ -81,7 +94,7 @@ const probe = async (page) =>
         const st = getComputedStyle(el)
         if (st.display === 'none' || st.visibility === 'hidden') return false
         const b = el.getBoundingClientRect()
-        return b.height > 0 && b.height < 34
+        return b.height > 0 && b.height < minTap
       })
       .map((el) => `${(el.textContent || '').trim().slice(0, 16)} ${Math.round(el.getBoundingClientRect().height)}px`)
 
@@ -95,7 +108,7 @@ const probe = async (page) =>
       anchorTop,
       smallTargets: smallTargets.slice(0, 4),
     }
-  })
+  }, MIN_TAP)
 
 const check = (label, ok, detail) => {
   if (!ok) failures.push(`${label} · ${detail}`)

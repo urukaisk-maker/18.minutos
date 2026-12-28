@@ -66,7 +66,7 @@ capturas de la interfaz.
 npm install
 npm run dev     # http://localhost:5173
 npm run build   # dist/  (index.html + privacidad.html)
-npm test        # 89 comprobaciones: DSP (node:test) + cronómetro, capítulo, worker, tarjetas, voz, anexos, copy, tipografías y layout (Vitest + jsdom)
+npm test        # 92 comprobaciones: DSP (node:test) + cronómetro, capítulo, worker, tarjetas, voz, anexos, copy, tipografías y layout (Vitest + jsdom)
 npm run test:dsp  # solo la cadena de señal
 npm run test:ui   # solo el comportamiento del cronómetro y el montaje
 ```
@@ -77,7 +77,7 @@ la página en una pestaña nueva para conceder permisos.
 ## Integración continua
 
 `.github/workflows/ci.yml` corre en cada push a `master` y en cada pull request contra `master`: `npm ci`,
-`tsc --noEmit`, `npm test` (80 comprobaciones) y `npm run build`. Sin secretos, con `permissions: contents: read`,
+`tsc --noEmit`, `npm test` (92 comprobaciones) y `npm run build`. Sin secretos, con `permissions: contents: read`,
 `concurrency` para cancelar el run anterior y `timeout-minutes: 10`.
 
 - **Node 22**, no 20: `npm run test:dsp` usa `node --experimental-strip-types`, disponible desde Node 22.6. La versión
@@ -273,7 +273,7 @@ Lo que se comprueba y lo que se decidió:
 | Scroll horizontal | 0 px en los 13 tamaños (`scrollX` 0 tras intentar desplazarse) |
 | Cabecera sticky | 61–65 px en una sola fila; se pega arriba al desplazar |
 | Salto a anclas | `scroll-padding-top` se mide de la cabecera real (73–77 px), así que `#pulso`, `#glosario-ppg`… nunca quedan debajo |
-| Objetivos táctiles | ≥ 40 px con dedo; `.btn` 44 px. Con ratón, los botones compactos se quedan como estaban |
+| Objetivos táctiles | `.btn` 44 px, secundarios y `summary` 40, ×1 ×2 ×4 a 36 (el mínimo que cabe en 320 px sin scroll). WCAG 2.2 AA pide 24; 44 es AAA |
 | Modal | `82dvh`, con scroll interno; el antetítulo no pasa bajo la ✕ en 320 px |
 | Notch y barra inferior | `env(safe-area-inset-*)` en cabecera, pie y barra de privacidad |
 | Texto | `.tiny` a 12 px y notas del pie a ~11,5 px en ≤ 560 px |
@@ -290,7 +290,8 @@ números de sección, tipografía mínima legible), 420 (marca sin texto, rueda 
   <img src="docs/capturas/escritorio-1440.jpg" alt="Portada en escritorio de 1440 px: hero a dos columnas con la imagen del dedo sobre la cámara" width="760" />
 </p>
 
-<sub>Capturas reales del sitio (no arte generado): Chromium 131 a 2×, sin la barra de privacidad.</sub>
+<sub>Capturas reales del sitio (no arte generado): Chromium 131 a 2×, con la barra de privacidad ya descartada
+pulsando «Entendido» —el estado de una segunda visita—. La primera visita la muestra: no se ha ocultado con CSS.</sub>
 
 ### Auditoría en navegador
 
@@ -307,7 +308,8 @@ node scripts/audit-layout.mjs http://localhost:4173
 
 Usa tu Chrome (`CHROME_PATH` o las rutas habituales). En contenedores sin Chrome cae a `@sparticuz/chromium`, que
 necesita sus librerías (`libnss3`) en `LD_LIBRARY_PATH`. No se ejecuta en CI: son 110 MB de dependencia para una
-pasada manual.
+pasada manual. El suelo de 36 px está justificado en la cabecera del script (WCAG 2.2 AA pide 24; 44 es AAA, y a 44
+el segmentado ×1 ×2 ×4 no cabe en 320 px). Cómo ejecutarlo todo, y qué cubre cada prueba: [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 ## Privacidad
 
