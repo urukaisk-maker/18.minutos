@@ -1,7 +1,7 @@
 # Verificación manual del despliegue
 
 El código no puede comprobar cómo se ve un despliegue: no hay navegador en el entorno de desarrollo. Este documento
-es la pasada que sí lo comprueba, en orden, cuando el alias de producción sirva `master`.
+es la pasada que sí lo comprueba, en orden, cuando el dominio de producción sirva `master`.
 
 ## 0. La trampa que ya nos costó una ronda
 
@@ -25,9 +25,18 @@ devuelven error; es esperado.
 3. **Deployments → Redeploy** del último commit de `master` (o un merge nuevo). Debe terminar en `Ready`.
 4. Abre el **dominio** (`https://18minutos.urukais.com`), no una deployment URL.
 
+Decisiones ya tomadas (28-12-2026), para no volver a discutirlas:
+
+- **Se mantiene el CNAME genérico** (`cname.vercel-dns.com`). Vercel recomienda su destino por proyecto
+  (`<hash>.vercel-dns-017.com`), pero eso es un aviso, no un error: el dominio funciona. Cambiarlo sin
+  `fin-26.vercel.app` detrás añade riesgo en la primera hora de propagación a cambio de cero ganancia funcional.
+  Si algún día se cambia, se edita **solo el campo destino** del CNAME en OVH, y se vuelve a comprobar §2.b.
+- **`fin-26.vercel.app` se re-añade** en *Settings → Domains* como red de seguridad: si el DNS de `urukais.com`
+  falla, queda un alias del proyecto al que caer. No es urgente y no bloquea nada.
+
 ## 2. Huella del build, en 3 segundos
 
-Con el alias abierto, `Ctrl+U` (ver código) y busca:
+Con el dominio abierto, `Ctrl+U` (ver código) y busca:
 
 | Señal | Build de `master` | Build viejo |
 | --- | --- | --- |
@@ -58,7 +67,7 @@ Esperado: `true, true, true, true, true, 6, 3`. Si `bloques` sale `0` y `glosari
 
 ### 2.b La huella que no engaña: los nombres con hash
 
-Los nombres de `assets/` llevan el hash del **contenido**. Si el alias sirve un archivo que no existe en tu
+Los nombres de `assets/` llevan el hash del **contenido**. Si el dominio sirve un archivo que no existe en tu
 `dist/`, no es tu build; y si sirve exactamente el mismo nombre, el archivo es idéntico byte a byte. Se comprueba
 sin abrir el navegador:
 
@@ -81,34 +90,46 @@ lo que manda siempre es tu `dist/` local: la tabla sirve para reconocer un build
 Un build con **42 módulos, 30,71 kB de CSS y sin chunks** es anterior al *code splitting* (`09895d5`): si aparece en
 un redeploy, se relanzó un despliegue viejo, no `master`.
 
-## 3. Recorrido por demos
+## 3. Recorrido: doce pasos, en este orden
 
-**Cronómetro (cabecera).** Muestra `18:00` y «sin empezar». Al pulsar **Empezar** arranca y solo entonces cuenta.
-Los hitos aparecen al avanzar; el resumen se abre desde el propio cronómetro y **exporta un `.txt`**
-(`18minutos-sesion-AAAAMMDD-HHmm.txt`).
+**Empieza en una ventana privada.** En incógnito no hay service worker registrado ni caché: ves exactamente lo que
+ve alguien que llega por primera vez. Y resuelve la ambigüedad de raíz — si algo falla en privada pero va en normal,
+es caché del SW; si falla en las dos, es código o despliegue.
 
-**3.1 Pulso.** «Activar cámara» pide permiso y muestra vídeo + onda. «Modo demo» funciona sin cámara. Comprueba:
-BPM en `ppm`, rueda de **activación** (no «estrés») con la línea «índice orientativo…» debajo, `SQI —` sin señal y
-`SQI NN%` con señal, y la línea de ventanas `20 s (FFT) · 60 s (respiración) · 72 s (HRV)`.
+| # | Paso | Esperado |
+| --- | --- | --- |
+| 1 | Carga de la portada | Hero a dos columnas, tres demos y anexos; sin huecos ni saltos de maquetación |
+| 2 | DevTools → Network | Ni `fonts.googleapis.com` ni `fonts.gstatic.com`; sí `Instrument Serif` desde `/fonts` |
+| 3 | Layout a 320 / 390 / 768 / 1440 | Nav en una fila, sin scroll horizontal, anclas que dejan el destino bajo la barra |
+| 4 | Cronómetro | `18:00` y «sin empezar»; «Empezar» → anillo y hitos 4′ / 12′ / 18′; resumen exporta `.txt` |
+| 5 | Aviso «sin sesión» | Medir en Pulso sin pulsar Empezar → aviso en la zona de lecturas; con «Empezar sesión» desaparece |
+| 6 | Tarjetas PNG | Botón en cada demo → modal 1200×630 con `alt` y descarga `18minutos-<demo>-AAAAMMDD-HHmm.png`; abrir el PNG |
+| 7 | Anexos | Glosario desplegable, referencias por demo, «qué no funciona» + «cómo continuar» en las tres |
+| 8 | Cámara | Permiso **al pulsar**, nunca al cargar; negar → mensaje claro sin romperse; conceder → PPG con dedo real |
+| 9 | Micrófono | Igual; F0 / brillo / cadencia; «Escuchar mi grabación», «Voz aproximada (navegador)», exportar `.json` |
+| 10 | Jardín | «Pausa» / ×1 ×2 ×4, asesor auto y manual, pH roto a propósito; leer el diario con voz si hay perfil |
+| 11 | Privacidad | Barra visible; «Entendido» la descarta; el botón de borrar limpia las claves `18m.*` (Application → Local Storage) |
+| 12 | Service worker | Application → Service Workers: `18m-v6` registrado y activo |
 
-**Aviso «sin sesión».** Con una medición en marcha y sin haber pulsado Empezar, aparece dentro de la zona de
-lecturas: «Esta medición no está en ninguna sesión» + **Empezar sesión** + × para descartarlo. No arranca nada solo.
-En el Jardín sale cuando el diario ya tiene entradas. Desaparece al empezar sesión, al descartarlo o al terminar la
-medición.
+Detalles que no caben en la tabla:
 
-**Tarjetas PNG.** En cada demo, «Crear tarjeta PNG» abre el modal con la previsualización (1200×630), un `alt` con
-las cifras y un enlace de descarga `18minutos-<demo>-AAAAMMDD-HHmm.png`. Descarga dos veces seguidas: el segundo
-intento debe funcionar (el blob se libera solo al cerrar).
+**Cronómetro.** Los hitos aparecen al avanzar, no de golpe al cargar. El archivo se llama
+`18minutos-sesion-AAAAMMDD-HHmm.txt`.
 
-**3.2 Voz.** Graba (permiso de micrófono), mide tono/brillo/cadencia. Dos botones distintos: **«Escuchar mi
-grabación»** (tu audio real) y **«Voz aproximada (navegador)»** (la síntesis). Exporta el perfil `.json`.
+**Pulso.** BPM en `ppm`, rueda de **activación** (no «estrés») con la línea «índice orientativo…» debajo, `SQI —`
+sin señal y `SQI NN%` con señal, y la línea de ventanas `20 s (FFT) · 60 s (respiración) · 72 s (HRV)`. «Modo demo»
+funciona sin cámara.
 
-**3.3 Jardín.** «Pausa»/×1×2×4, «asesor auto/manual», «asesor local · reglas + series». Rompe el pH con los botones
-y mira cómo responde el asesor. **«Leer con mi voz»** solo aparece si hay perfil de voz y diario: lee las últimas
-cuatro entradas con la voz del sistema y se cancela al salir de la sección.
+**Tarjetas.** Descarga dos veces seguidas: el segundo intento debe funcionar (el blob se libera solo al cerrar).
+Abre el PNG descargado y mira que las cifras estén ahí, no solo que el archivo exista.
 
-**Anexos.** En el pie, «Glosario» y «Referencias». Los enlaces de la cabecera de cada demo (`PPG · SQI · HRV · RSA`)
-saltan a `#glosario-ppg` y **abren ese término**. «Referencias» agrupa por demo y abre en pestaña nueva.
+**Aviso «sin sesión».** No arranca nada solo. También sale en el Jardín cuando el diario ya tiene entradas.
+Desaparece al empezar sesión, al descartarlo o al terminar la medición.
+
+**Voz.** Dos botones distintos: «Escuchar mi grabación» (tu audio real) y «Voz aproximada (navegador)» (la síntesis).
+
+**Anexos.** Los enlaces de cabecera de cada demo (`PPG · SQI · HRV · RSA`) saltan a `#glosario-ppg` y **abren ese
+término**. «Referencias» agrupa por demo y abre en pestaña nueva.
 
 ## 4. Móvil real
 
@@ -118,12 +139,40 @@ saltan a `#glosario-ppg` y **abren ese término**. «Referencias» agrupa por de
 - Instalable: «Añadir a pantalla de inicio» y abrir sin conexión después de la primera visita (las fuentes ya están
   en el precache del service worker).
 
-## 5. Si algo no cuadra
+## 5. Validadores sociales
+
+Facebook (*Sharing Debugger*), X (*Card Validator*) y LinkedIn (*Post Inspector*) con
+`https://18minutos.urukais.com/`. Necesitan hacer *fetch* del `og:image` desde el `canonical`, así que no tienen
+nada que decir hasta que el dominio resuelva.
+
+- **Comprobación previa, 5 segundos:** abre `https://18minutos.urukais.com/og.png` en el navegador. Si carga
+  (1200×630, 327 kB), el problema está en el validador, no en el sitio.
+- **Facebook y LinkedIn cachean con ganas.** Si el primer intento sale sin imagen, espera cinco minutos y pulsa
+  *Scrape Again* / *Post Inspector* otra vez. No cambies el `og:image` por eso.
+- **X tarda a veces horas.** No bloquea nada.
+
+## 6. Si algo no cuadra
 
 | Síntoma | Causa probable | Qué hacer |
 | --- | --- | --- |
 | Muro de login | Deployment Protection en producción | desactivar para Production |
-| Sin cronómetro, sin glosario, `fonts.googleapis.com` en el HTML | build viejo o deployment URL | abrir el alias; redeploy de `master` |
-| El alias sigue viejo tras redeploy | caché del service worker | recargar dos veces o *DevTools → Application → Clear storage* |
+| Sin cronómetro, sin glosario, `fonts.googleapis.com` en el HTML | build viejo o deployment URL | abrir el dominio; redeploy de `master` |
+| El dominio sigue viejo tras redeploy | caché del service worker | abrir en incógnito; si ahí va, recargar dos veces o *Clear storage* |
 | Las cifras del jardín «no se mueven» | simulación en pausa | «Pausa»/velocidad ×1 ×2 ×4 |
 | `SQI —` siempre | poca luz o dedo mal colocado | tapar la cámara entera, sin mover |
+
+## 7. Resultados de la última pasada
+
+Se apunta aquí, con fecha y commit, lo que **se comprobó de verdad**. Una tabla vacía es información: significa que
+ese paso no se ha mirado todavía.
+
+Formato de cada fila: fecha (AAAA-MM-DD), commit de `master` sobre el que se probó, y el resultado. Si algo falló, se
+escribe el síntoma y el error de consola, no «falla».
+
+| Fecha | Commit | Paso | Resultado |
+| --- | --- | --- | --- |
+| — | — | Pasos 1–12 (escritorio) | pendiente |
+| — | — | Validadores (Facebook / X / LinkedIn) | pendiente |
+| — | — | iOS Safari físico: `dvh`, notch, descarga de tarjeta PNG | pendiente |
+| — | — | Cámara y micrófono en móvil real | pendiente |
+| 2026-12-28 | `b01cce3` | Dominio, TLS, build servido (`styles-BqU_daQm.css`, `sw.js` `18m-v6`), `privacidad.html` | ✅ comprobado desde servidor, no en navegador |
